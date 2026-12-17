@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Hot and Cold: Food Safety Coach</title>
+  <rect width="512" height="512" fill="#0F766E"/>
+  <g transform="translate(256 244) scale(0.78)">
+    <rect x="-42" y="-176" width="84" height="230" rx="42" fill="#FAF8F3"/>
+    <circle cx="0" cy="84" r="74" fill="#FAF8F3"/>
+    <rect x="-20" y="-150" width="40" height="76" rx="20" fill="#1F5C99"/>
+    <rect x="-20" y="-60" width="40" height="150" rx="20" fill="#B83E0C"/>
+    <circle cx="0" cy="84" r="52" fill="#B83E0C"/>
+    <path d="M-22 70a26 26 0 0 1 14-18" fill="none" stroke="#FAF8F3" stroke-width="9" stroke-linecap="round" opacity="0.7"/>
+    <path d="M60 -140h36M60 -100h24M60 -60h36M60 -20h24" stroke="#FAF8F3" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <path d="M146 392c22-15 44-15 66 0s44 15 66 0 44-15 66 0" fill="none" stroke="#FBBF24" stroke-width="15" stroke-linecap="round"/>
+</svg>

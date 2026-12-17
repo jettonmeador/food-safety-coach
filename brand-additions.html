@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brand additions · Hot &amp; Cold</title>
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="tl-base">
+<main class="app-main additions">
+  <span class="tl-label">Tideline brand kit · Additions for Hot &amp; Cold</span>
+  <h1 class="view__title">New tokens</h1>
+  <p class="tl-lead">Hot &amp; Cold needed a cool blue and a warm red-orange, plus a few app tokens. They live in this project’s <code>tokens.css</code>. The ratings below are worked out live from the tokens with the WCAG 2.2 formula.</p>
+
+  <h2 class="tl-h4">Temperature colors</h2>
+  <ul class="swatches">
+    <li class="swatch" data-token="--tl-color-cold"><span class="swatch__chip"></span><code>--tl-color-cold</code><span class="swatch__use">Cold holding, fridges, thawing. Text, icons, borders.</span><span class="swatch__ratings"></span></li>
+    <li class="swatch" data-token="--tl-color-cold-tint"><span class="swatch__chip"></span><code>--tl-color-cold-tint</code><span class="swatch__use">Cold backgrounds only.</span><span class="swatch__ratings"></span></li>
+    <li class="swatch" data-token="--tl-color-hot"><span class="swatch__chip"></span><code>--tl-color-hot</code><span class="swatch__use">Hot holding, cooking, reheating, streaks. More orange than the error red, so they don’t mix up.</span><span class="swatch__ratings"></span></li>
+    <li class="swatch" data-token="--tl-color-hot-tint"><span class="swatch__chip"></span><code>--tl-color-hot-tint</code><span class="swatch__use">Hot backgrounds only.</span><span class="swatch__ratings"></span></li>
+  </ul>
+  <p class="tl-small">Roles: <code>--tl-cold</code>, <code>--tl-cold-tint</code>, <code>--tl-hot</code>, <code>--tl-hot-tint</code>, and <code>--tl-danger-zone</code> (gold tint, always labelled in words).</p>
+
+  <h2 class="tl-h4">In use</h2>
+  <div class="big-temps">
+    <div class="big-temp tone-cold"><span class="big-temp__label">Cold holding</span><span class="big-temp__value">41°F or below</span><span class="big-temp__sub">5°C or below</span></div>
+    <div class="big-temp tone-hot"><span class="big-temp__label">Hot holding</span><span class="big-temp__value">135°F or above</span><span class="big-temp__sub">57°C or above</span></div>
+  </div>
+  <p><span class="tl-tag tone-cold">Cold holding</span> <span class="tl-tag tone-hot">Cooking</span> <span class="tl-tag tone-zone">Danger zone</span></p>
+
+  <h2 class="tl-h4">Motion and layout</h2>
+  <table class="token-table">
+    <thead><tr><th scope="col">Token</th><th scope="col">Value</th><th scope="col">Use</th></tr></thead>
+    <tbody>
+      <tr><td><code>--tl-duration-celebrate</code></td><td>700ms, 0 under reduced motion</td><td>The short reward on a correct answer: pop, check draw, sparks.</td></tr>
+      <tr><td><code>--tl-ease-spring</code></td><td>Small overshoot</td><td>Reward pops and progress segments only.</td></tr>
+      <tr><td><code>--tl-width-app</code></td><td>40rem</td><td>Single-column app screens.</td></tr>
+      <tr><td><code>--tl-touch</code></td><td>48px</td><td>Minimum touch target in phone apps.</td></tr>
+      <tr><td><code>--tl-tabbar-height</code></td><td>64px</td><td>Bottom tab bar, before the safe-area inset.</td></tr>
+    </tbody>
+  </table>
+
+  <aside class="tl-callout tl-callout--note">
+    <span class="tl-callout__title">Note</span>
+    <p>The kit says “no blue tech styling”. This blue is the one exception, asked for by the client to mean cold. It’s a muted steel blue, used only for cold things and always with a word or number beside it.</p>
+  </aside>
+</main>
+<script src="js/additions.js"></script>
+</body>
+</html>

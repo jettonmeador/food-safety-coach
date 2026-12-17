@@ -1,0 +1,17 @@
+/* Self-hosted brand fonts, so the app works offline and makes no calls to
+   other servers. Latin subset, variable weight. SIL Open Font License:
+   see fonts/LICENSE-*.txt. Replaces the Google Fonts link in tokens.css. */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('fonts/fraunces-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+}

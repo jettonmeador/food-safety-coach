@@ -1,0 +1,15 @@
+{
+  "name": "hot-and-cold-food-safety-coach",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hot & Cold: Food Safety Coach. A Tideline Learning Studio PWA for new restaurant hires.",
+  "scripts": {
+    "start": "npx --yes http-server -p 8080 -c-1 .",
+    "check": "node scripts/check.cjs index.html brand-additions.html",
+    "test": "node scripts/test-app.cjs",
+    "icons": "node scripts/make-icons.cjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
