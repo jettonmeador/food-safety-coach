@@ -20,8 +20,12 @@
       match) at 360px and desktop: no answer hints before checking, the
       thermometer colored by zone, the zone strip, one reason per card,
       kitchen words explained on first sight, and the glossary;
-    · updates: a new service worker version shows "Update ready" and
-      switches when tapped.
+    · updates: a new version switches over by itself in the first seconds
+      after opening, and shows "Update ready" (switching when tapped) once
+      the learner is busy; a phone still on version 1 (no update bar) is
+      taken over and reloaded onto the new version;
+    · sharing: footer, Open Graph and Twitter tags, share image, favicon,
+      noindex, and the printable kitchen manager guide.
 
   Usage: node scripts/test-app.cjs [--shots dir]
 */
@@ -39,19 +43,20 @@ let failures = 0, passes = 0;
 const ok = (cond, msg) => { if (cond) { passes++; console.log('  ok   ' + msg); } else { failures++; console.log('  FAIL ' + msg); } };
 
 // ---------- tiny static server ----------
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json', '.ico': 'image/x-icon' };
 let swVersionPatch = '';
+let serveRoot = root; // switched to an old release to test upgrades
 function serve() {
   return new Promise(res => {
     const srv = http.createServer((req, resp) => {
       let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (p.endsWith('/')) p += 'index.html';
-      const file = path.join(root, p);
+      const file = path.join(serveRoot, p);
       if (p === '/sw.js' && swVersionPatch) {
         resp.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' });
         return resp.end(fs.readFileSync(file, 'utf8').replace(/const VERSION = '([^']+)'/, `const VERSION = '$1${swVersionPatch}'`));
       }
-      if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { resp.writeHead(404); return resp.end('not found'); }
+      if (!file.startsWith(serveRoot) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { resp.writeHead(404); return resp.end('not found'); }
       resp.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
       fs.createReadStream(file).pipe(resp);
     });
@@ -222,7 +227,7 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
   const progressText = await page.locator('[data-view="progress"]').textContent();
   ok(true, 'phone: progress view rendered');
   await page.click('.tab[data-tab="progress"]');
-  ok(/Strongest topic/.test(await page.locator('.summary').textContent()), 'phone: progress has a one-sentence text summary');
+  ok(/Strongest topic|level at|You’ve tried/.test(await page.locator('.summary').textContent()), 'phone: progress has a short text summary');
   ok(await page.locator('.topic').count() === 10, 'phone: progress shows all 10 topics');
 
   // Persistence across reload
@@ -425,6 +430,39 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
     ok(!errs.length, `${label}: no script errors${errs.length ? ' → ' + errs.join(' | ') : ''}`);
     await ctx.close();
   }
+  // Fixes from the fresh-eyes review.
+  {
+    console.log('\nReview fixes');
+    const ctx = await browser.newContext({ viewport: { width: 360, height: 760 } });
+    page = await ctx.newPage();
+    await page.goto(base + '#today');
+    await page.evaluate(() => { window.HC.pickRound = () => ['cold-2', 'cook-1', 'date-4', 'danger-3'].map(id => window.HC.QUESTIONS.find(q => q.id === id)); });
+    await page.click('[data-start]');
+    await page.waitForSelector('#q-prompt');
+    ok(await page.locator('#def-tcs').isVisible(), 'a new term that appears only in the answers is explained under the question');
+    await answer(page, await currentQuestion(page), true); await page.click('[data-next]');
+    await page.waitForSelector('[role="slider"]');
+    ok(/minimum/.test(await page.locator('#q-prompt').textContent()), 'cooking questions ask for the minimum');
+    ok(await page.locator('.thermo-help').evaluate(h => h.compareDocumentPosition(document.querySelector('.thermo')) & Node.DOCUMENT_POSITION_FOLLOWING), 'the thermometer help line sits above the thermometer');
+    const sl = page.locator('[role="slider"]');
+    const v0 = Number(await sl.getAttribute('aria-valuenow'));
+    await page.click('[data-step="10"]');
+    ok(Number(await sl.getAttribute('aria-valuenow')) === v0 + 10, 'the +10° button moves 10 degrees');
+    await sl.focus();
+    while (Number(await sl.getAttribute('aria-valuenow')) < 170) await page.keyboard.press('ArrowUp');
+    while (Number(await sl.getAttribute('aria-valuenow')) > 170) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('.feedback');
+    ok(/That’s safe, but the minimum is 165°F/.test(await page.locator('.feedback__answer').textContent()), 'cooking hotter than the minimum is called safe, with the minimum to remember');
+    await page.click('[data-next]');
+    await page.waitForSelector('.sort__buttons');
+    ok((await page.locator('.sort__buttons').textContent()).replace(/\s+/g, ' ').trim() === 'Toss Keep', 'Keep or toss sort uses Keep and Toss buttons');
+    await answer(page, await currentQuestion(page), false);
+    ok(/Local codes often differ/.test(await page.locator('.feedback').textContent()), 'date marking feedback says local codes often differ');
+    ok(await page.locator('.sort__bins').isHidden(), 'after a sort, the piles give way to the reasons list');
+    ok(/: (keep|toss)\./.test(await page.locator('.reasons').textContent()), 'sort reasons use the question’s own words');
+    await ctx.close();
+  }
   // A term already seen shows closed next time.
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
@@ -500,7 +538,7 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
   console.log('\nUpdate ready prompt');
   ok(await page.locator('.update-bar').count() === 0, 'no update bar when nothing is new');
   swVersionPatch = '-test';
-  await page.evaluate(() => window.HC.checkForUpdate());
+  await page.evaluate(() => { window.HC.autoUpdateMs = 0; return window.HC.checkForUpdate(); });
   await page.waitForSelector('.update-bar', { timeout: 10000 }).catch(() => {});
   ok(await page.locator('.update-bar').count() === 1, 'a new version shows the “Update ready” bar');
   ok(/Update ready/.test(await page.locator('.update-bar').textContent()) && await page.locator('.update-bar [data-update]').isVisible(), 'the bar says “Update ready” with an Update now button');
@@ -511,7 +549,99 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
   const keys = await page.evaluate(() => caches.keys());
   ok(keys.some(k => k.endsWith('-test')) && keys.length === 1, `Update now switches to the new version and clears the old cache (${keys.join(', ')})`);
   ok(await page.locator('.update-bar').count() === 0, 'after updating, the bar is gone');
+  // Opening the app when a new version is out: it switches over by itself, no bar.
+  swVersionPatch = '-test2';
+  await page.reload();
+  let switched = false;
+  for (let i = 0; i < 40 && !switched; i++) {
+    await page.waitForTimeout(250);
+    switched = await page.evaluate(() => caches.keys().then(k => k.length === 1 && k[0].endsWith('-test2'))).catch(() => false);
+  }
+  ok(switched, 'opening the app with a new version out switches to it straight away');
+  await page.waitForSelector('#today-title');
+  ok(await page.locator('.update-bar').count() === 0, 'a quiet switch at launch shows no bar');
   swVersionPatch = '';
+
+  // ===================== Upgrade from version 1 (no update bar) =====================
+  console.log('\nUpgrade from version 1');
+  const legacyDir = path.join(require('os').tmpdir(), 'hotcold-legacy-v1');
+  let legacyReady = false;
+  try {
+    fs.rmSync(legacyDir, { recursive: true, force: true }); fs.mkdirSync(legacyDir, { recursive: true });
+    require('child_process').execSync(`git archive bbc831f | tar -x -C "${legacyDir}"`, { cwd: root, stdio: 'pipe' });
+    legacyReady = fs.existsSync(path.join(legacyDir, 'sw.js'));
+  } catch (e) { /* no git history here */ }
+  if (!legacyReady) ok(true, 'version 1 upgrade test skipped (needs the git history)');
+  else {
+    const old = await browser.newContext({ viewport: { width: 390, height: 800 } });
+    const op = await old.newPage();
+    serveRoot = legacyDir;
+    await op.goto(base);
+    await op.evaluate(() => navigator.serviceWorker.ready);
+    await op.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 10000 }).catch(() => {});
+    ok(await op.evaluate(() => !window.HC.matchGame && caches.keys().then(k => k.some(x => x.startsWith('hotcold-v1.')))), 'a returning visitor starts on version 1, served from its cache');
+    serveRoot = root;
+    await op.reload(); // the old cached page loads, and the browser finds the new service worker
+    let upgraded = false;
+    for (let i = 0; i < 60 && !upgraded; i++) {
+      await op.waitForTimeout(250);
+      upgraded = await op.evaluate(() => !!(window.HC && window.HC.matchGame && window.HC.APP_VERSION)).catch(() => false);
+    }
+    ok(upgraded, 'version 1 is taken over and the open page reloads onto the new version, no tap needed');
+    const keys = await op.evaluate(() => caches.keys()).catch(() => []);
+    ok(keys.length === 1 && !keys[0].startsWith('hotcold-v1.'), `the version 1 cache is gone (${keys.join(', ')})`);
+    await op.goto(base + '#about');
+    await op.waitForSelector('#about-title');
+    ok(new RegExp(`Version ${await op.evaluate(() => window.HC.APP_VERSION)}`).test(await op.locator('[data-view="about"]').textContent()), 'About shows the new version number');
+    await old.close();
+  }
+
+  // ===================== Sharing, footer, favicon, manager guide =====================
+  console.log('\nSharing, footer and the manager guide');
+  page = await pwa.newPage();
+  await page.goto(base + '#today');
+  await page.waitForSelector('#today-title');
+  const meta = await page.evaluate(() => {
+    const m = sel => document.querySelector(sel)?.getAttribute('content') || '';
+    return { robots: m('meta[name=robots]'), ogTitle: m('meta[property="og:title"]'), ogDesc: m('meta[property="og:description"]'), ogImage: m('meta[property="og:image"]'), ogAlt: m('meta[property="og:image:alt"]'), ogUrl: m('meta[property="og:url"]'), tw: m('meta[name="twitter:card"]'), twImage: m('meta[name="twitter:image"]'), ico: document.querySelector('link[rel=icon][href="favicon.ico"]') && true, svg: document.querySelector('link[rel=icon][type="image/svg+xml"]') && true };
+  });
+  ok(/noindex/.test(meta.robots), 'page: noindex while this is a sample build');
+  ok(meta.ogTitle && meta.ogDesc && /^https:\/\/.+\/share\.png$/.test(meta.ogImage) && meta.ogAlt && /^https:/.test(meta.ogUrl), 'Open Graph: title, description, absolute image URL, image alt and URL');
+  ok(meta.tw === 'summary_large_image' && meta.twImage === meta.ogImage, 'Twitter card: large image, same picture');
+  const png = fs.readFileSync(path.join(root, 'share.png'));
+  ok(png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, 'share.png is 1200 × 630');
+  ok(meta.ico && meta.svg, 'favicon: ICO and SVG linked');
+  for (const f of ['favicon.ico', 'icons/favicon.svg', 'share.png', 'assets/logo-lockup.svg', 'manager.html']) ok((await page.request.get(base + f)).ok(), `${f} loads`);
+  const ico = fs.readFileSync(path.join(root, 'favicon.ico'));
+  ok(ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) === 3 && [0, 1, 2].map(i => ico.readUInt8(6 + 16 * i)).join() === '16,32,48', 'favicon.ico holds 16, 32 and 48px icons');
+  ok(await page.locator('.studio-footer').isVisible() && await page.locator('.studio-footer img[alt="Tideline Learning Studio"]').count() === 1, 'studio footer with the Tideline logo shows on Today');
+  ok(/version \d/.test(await page.locator('.studio-footer').textContent()), 'footer shows the app version');
+  await page.click('[data-start]');
+  await page.waitForSelector('#q-prompt');
+  ok(await page.locator('.studio-footer').isHidden(), 'footer stays out of the way during a round');
+  await page.click('[data-quit]');
+  // Manager guide: brand audit at phone and desktop, works offline, one printed page.
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto(base + 'manager.html');
+  await audit(page, 'manager guide 360px');
+  await shot(page, 'manager-phone');
+  if (shotsDir) await page.screenshot({ path: path.join(shotsDir, 'manager-phone-full.png'), fullPage: true });
+  ok(/local health code/i.test(await page.locator('.guide__local').textContent()), 'manager guide: says the local health code comes first, near the top');
+  const h2s = await page.locator('h2').allTextContents();
+  ok(['Roll it out to your crew', 'The 5-minute pre-shift routine', 'How to read the Progress tab'].every(h => h2s.includes(h)), 'manager guide: rollout, routine and Progress sections');
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await audit(page, 'manager guide desktop');
+  await page.emulateMedia({ media: 'print' });
+  for (const format of ['Letter', 'A4']) {
+    const pdf = await page.pdf({ format, printBackground: true });
+    const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+    ok(pages === 1, `manager guide prints on 1 ${format} page (${pages})`);
+  }
+  await page.emulateMedia({ media: 'screen' });
+  await pwa.setOffline(true);
+  await page.goto(base + 'manager.html');
+  ok(await page.locator('h1').textContent() === 'Kitchen manager guide', 'manager guide opens offline');
+  await pwa.setOffline(false);
 
   // ===================== Privacy =====================
   console.log('\nPrivacy');

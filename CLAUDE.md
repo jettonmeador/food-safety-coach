@@ -79,5 +79,7 @@ Project notes that sit on top of the standing rules above.
 - **App components** (tab bar, thermometer, sort game, feedback) live in `app.css`, not `components.css`, until they're promoted to the kit.
 - **Content:** every rule number must match the FDA Food Code 2022 and be listed in `CONTENT.md` with its section.
 - **iOS launch screens** are made by `npm run splash` from `icons/icon-source.svg` and the tokens. Run it again when the icon or brand colors change.
-- **Updates:** the service worker waits for the learner to tap Update now. Bump `VERSION` in `sw.js` for every release or the bar never appears.
-- **Before finishing:** run `node scripts/check.cjs index.html brand-additions.html` and `node scripts/test-app.cjs`, and bump `VERSION` in `sw.js` when app files change.
+- **Updates:** bump `VERSION` in `sw.js` (and `HC.APP_VERSION` in `js/app.js`) for every release. A new version found in the first 8 seconds after launch, before a round starts, switches quietly; later it waits for the learner to tap Update now on the Update ready bar. Installs from version 1 (no update UI) are taken over automatically. Precache uses `cache: 'reload'` so a new worker never stores stale files from the HTTP cache.
+- **Sharing:** `npm run share` rebuilds `share.png` (1200 × 630) and `favicon.ico`. Pages carry `noindex` while this is a sample build; remove it for a real launch.
+- **Manager guide:** `manager.html` prints on 1 page (Letter and A4). Keep it that way.
+- **Before finishing:** run `node scripts/check.cjs index.html brand-additions.html manager.html` and `node scripts/test-app.cjs`, and bump `VERSION` in `sw.js` when app files change.

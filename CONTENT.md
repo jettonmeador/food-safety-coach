@@ -55,6 +55,15 @@ Where the app shows °C, it uses the Celsius value printed in the Food Code (for
 - **Kitchen words** (About tab and first-time pop-ins): TCS food from 1-201.10(B); ready-to-eat food from 1-201.10(B) "READY-TO-EAT FOOD"; time as a public health control from 3-501.19; the rest are plain-language explanations of terms used in the rows above.
 
 
+## Milestone 3 changes (from the fresh-eyes review)
+
+- **Thawing under running water** now gives the whole rule: fully under running water at 70°F (21°C) or below, and thawed ready-to-eat parts may not go above 41°F (5°C), thawed raw parts no more than 4 hours above 41°F. 3-501.13(B)(1)–(4). ✅
+- **Use-by dates on opened factory food:** Day 1 is the day it's opened, and the 7 days can't run past the maker's use-by date. 3-501.17(B)(1)–(2): "…may not exceed the manufacturer's use-by date if the manufacturer determined the use-by date based on FOOD safety." ✅
+- **cook-5** asks for the minimum for ground beef; the wrong option "145°F for 1 second" replaces "165°F for under a second" (which is hotter than needed, so not wrong). 3-401.11(A)(2). ✅
+- **155°F is "ground meat (not poultry)"** everywhere: ground poultry is 165°F. 3-401.11(A)(2) and (A)(3). ✅
+- **"Minimum" in the prompt** for every cooking, reheating and hot holding question, and "safe, but the minimum is…" feedback when a learner picks a hotter number. The numbers are unchanged.
+- **Local codes note** on time as a public health control, date marking and the Annex 5 cooling questions, since states often differ there.
+
 ## "Why" sentences resting on background science
 
 - "Bacteria grow best between about 125°F and 70°F" (cooling): Annex 3, notes on 3-501.14: "A longer time near ideal bacterial incubation temperatures, 21°C to 52°C (70°F to 125°F), is to be avoided." ✅
@@ -67,4 +76,4 @@ Where the app shows °C, it uses the Celsius value printed in the Food Code (for
 - The other ground-meat options in 3-401.11(A)(2) (145°F/3 min, 150°F/1 min, 158°F/<1 s).
 - The 4-hour option's special case for cut fruit and vegetables or opened sealed food that starts at up to 70°F (3-501.19(B)(2)), and the extra limits for highly susceptible populations (3-501.19(D)).
 - Date-marking exceptions (3-501.17(E)–(G)) such as deli salads made in a plant and hard cheeses.
-- The thawing time limits in 3-501.13(B)(3)–(4), and reduced-oxygen-packaged fish (3-501.13(E)).
+- Reduced-oxygen-packaged fish thawing (3-501.13(E)).

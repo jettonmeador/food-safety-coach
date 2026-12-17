@@ -71,6 +71,8 @@
       <span class="readout__f" aria-hidden="true"></span>
       <span class="readout__c" aria-hidden="true"></span>
       <div class="stepper">
+        <button class="tl-btn tl-btn--secondary" type="button" data-step="-10" aria-label="Down 10 degrees">${HC.icon.minus}<span aria-hidden="true">10°</span></button>
+        <button class="tl-btn tl-btn--secondary" type="button" data-step="10" aria-label="Up 10 degrees">${HC.icon.plus}<span aria-hidden="true">10°</span></button>
         <button class="tl-btn tl-btn--secondary" type="button" data-step="-1" aria-label="Down 1 degree">${HC.icon.minus}<span aria-hidden="true">1°</span></button>
         <button class="tl-btn tl-btn--secondary" type="button" data-step="1" aria-label="Up 1 degree">${HC.icon.plus}<span aria-hidden="true">1°</span></button>
       </div>`;
@@ -141,7 +143,7 @@
       e.preventDefault();
     });
 
-    // -1 / +1 buttons, with press-and-hold repeat.
+    // -10 / +10 and -1 / +1 buttons, with press-and-hold repeat.
     side.querySelectorAll('[data-step]').forEach(btn => {
       let timer = null, delay = null;
       const step = Number(btn.dataset.step);

@@ -4,10 +4,13 @@
   'use strict';
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  function build({ items, labelledBy, onDone, announce }) {
+  function build({ items, labels, labelledBy, onDone, announce }) {
     let i = 0;
     const results = [];
     const details = [];
+    // Button words: Safe / Unsafe unless the question names its own (Keep / Toss).
+    const L = Object.assign({ safe: 'Safe', unsafe: 'Unsafe' }, labels || {});
+    const word = safe => (safe ? L.safe : L.unsafe).toLowerCase();
     const wrap = document.createElement('div');
     wrap.className = 'sort';
     wrap.setAttribute('role', 'group');
@@ -15,13 +18,13 @@
     wrap.innerHTML = `
       <div class="sort__stage"></div>
       <div class="sort__buttons">
-        <button class="tl-btn sort__btn--unsafe" type="button" data-pick="unsafe">${HC.icon.cross}Unsafe</button>
-        <button class="tl-btn sort__btn--safe" type="button" data-pick="safe">${HC.icon.check}Safe</button>
+        <button class="tl-btn sort__btn--unsafe" type="button" data-pick="unsafe">${HC.icon.cross}${esc(L.unsafe)}</button>
+        <button class="tl-btn sort__btn--safe" type="button" data-pick="safe">${HC.icon.check}${esc(L.safe)}</button>
       </div>
-      <p class="sort__swipe">${HC.icon.swipe.replace('<svg', '<svg class="inline-icon"')} Or swipe: right for safe, left for unsafe</p>
+      <p class="sort__swipe">${HC.icon.swipe.replace('<svg', '<svg class="inline-icon"')} Or swipe: right for ${esc(L.safe.toLowerCase())}, left for ${esc(L.unsafe.toLowerCase())}</p>
       <div class="sort__bins">
-        <section class="bin bin--unsafe" aria-label="Unsafe pile"><h3 class="bin__title">${HC.icon.cross}Unsafe</h3><ul></ul></section>
-        <section class="bin bin--safe" aria-label="Safe pile"><h3 class="bin__title">${HC.icon.check}Safe</h3><ul></ul></section>
+        <section class="bin bin--unsafe" aria-label="${esc(L.unsafe)} pile"><h3 class="bin__title">${HC.icon.cross}${esc(L.unsafe)}</h3><ul></ul></section>
+        <section class="bin bin--safe" aria-label="${esc(L.safe)} pile"><h3 class="bin__title">${HC.icon.check}${esc(L.safe)}</h3><ul></ul></section>
       </div>`;
     const stage = wrap.querySelector('.sort__stage');
     const buttons = wrap.querySelectorAll('[data-pick]');
@@ -46,9 +49,9 @@
       c.classList.add(saidSafe ? 'fly-safe' : 'fly-unsafe');
       const li = document.createElement('li');
       li.className = 'chip ' + (right ? 'is-right' : 'is-wrong');
-      li.innerHTML = `${esc(it.text)}<span class="chip__mark">${right ? 'Correct' : `Not quite: it’s ${it.safe ? 'safe' : 'unsafe'}`}</span>`;
+      li.innerHTML = `${esc(it.text)}<span class="chip__mark">${right ? 'Correct' : `Not quite: ${word(it.safe)}`}</span>`;
       wrap.querySelector(saidSafe ? '.bin--safe ul' : '.bin--unsafe ul').append(li);
-      announce && announce(`${it.text}: you said ${choice}. ${right ? 'Correct.' : `Not quite, it’s ${it.safe ? 'safe' : 'unsafe'}.`}`);
+      announce && announce(`${it.text}: you said ${word(saidSafe)}. ${right ? 'Correct.' : `Not quite: ${word(it.safe)}.`}`);
       if (right && navigator.vibrate && !HC.reducedMotion()) navigator.vibrate(8);
       i += 1;
       const next = () => {

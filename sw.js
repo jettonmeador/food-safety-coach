@@ -1,10 +1,15 @@
 // Hot & Cold service worker: precache everything, then serve from cache.
 // The app makes no other network requests. Bump VERSION when files change:
 // phones then show an "Update ready" bar and switch when the learner taps it.
-const VERSION = 'hotcold-v2.0.0';
+const VERSION = 'hotcold-v3.0.0';
 const FILES = [
   './',
   './index.html',
+  './manager.html',
+  './manager.css',
+  './js/manager.js',
+  './assets/logo-lockup.svg',
+  './favicon.ico',
   './manifest.webmanifest',
   './fonts.css',
   './tokens.css',
@@ -29,8 +34,19 @@ const FILES = [
   './icons/apple-touch-icon.png',
 ];
 
+// Versions before 2.0 had no "Update ready" bar, so their pages can never ask
+// a waiting worker to take over. When one of those is installed, take over
+// at once and reload its open pages (a one-time move to the new update flow).
+const isLegacy = keys => keys.some(k => /^hotcold-v1\./.test(k));
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)));
+  event.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    // cache: 'reload' skips the browser's HTTP cache, so a new version never
+    // stores an older copy of a file it fetched a few minutes ago.
+    await cache.addAll(FILES.map(url => new Request(url, { cache: 'reload' })));
+    if (isLegacy(await caches.keys())) await self.skipWaiting();
+  })());
 });
 
 // A new version waits until the learner taps "Update now" in the app.
@@ -39,11 +55,16 @@ self.addEventListener('message', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('hotcold-') && k !== VERSION).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    const legacy = isLegacy(keys);
+    await Promise.all(keys.filter(k => k.startsWith('hotcold-') && k !== VERSION).map(k => caches.delete(k)));
+    await self.clients.claim();
+    if (legacy) {
+      const wins = await self.clients.matchAll({ type: 'window' });
+      await Promise.all(wins.map(w => w.navigate(w.url).catch(() => null)));
+    }
+  })());
 });
 
 self.addEventListener('fetch', event => {
@@ -52,7 +73,9 @@ self.addEventListener('fetch', event => {
   // Page loads: the cached app shell, so it opens with no signal.
   if (req.mode === 'navigate') {
     event.respondWith(
-      caches.match('./index.html', { ignoreSearch: true })
+      // The page asked for (such as manager.html), or the app shell for anything else.
+      caches.match(req, { ignoreSearch: true })
+        .then(hit => hit || caches.match('./index.html', { ignoreSearch: true }))
         .then(hit => hit || fetch(req))
         .catch(() => caches.match('./index.html'))
     );

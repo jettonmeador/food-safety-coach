@@ -8,7 +8,8 @@
     "check": "node scripts/check.cjs index.html brand-additions.html",
     "test": "node scripts/test-app.cjs",
     "icons": "node scripts/make-icons.cjs",
-    "splash": "node scripts/make-splash.cjs"
+    "splash": "node scripts/make-splash.cjs",
+    "share": "node scripts/make-share.cjs"
   },
   "devDependencies": {
     "playwright": "^1.49.0"

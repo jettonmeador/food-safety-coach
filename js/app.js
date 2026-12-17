@@ -12,6 +12,7 @@
 
   let state = HC.load();
   let round = null;      // { qs, idx, results, answered, extra }
+  HC.APP_VERSION = '3.0';
   let lastResult = null; // results screen data
   let deferredInstall = null;
   let firstRender = true;
@@ -199,6 +200,13 @@
       return `<div class="term-def" id="def-${id}"${open ? '' : ' hidden'}><span class="term-def__label">${open ? 'New term' : 'Term'}</span><p><strong>${esc(g.term)}:</strong> ${esc(g.def)}</p></div>`;
     }).join('');
   }
+  // A new term that shows up only in the answers (not the question) still gets
+  // its definition box under the question, so nobody meets it unexplained.
+  function answerTermDefs(texts) {
+    const ids = HC.GLOSSARY.filter(g => g.inline && !screenTerms.has(g.id) && !state.termsSeen[g.id] && texts.some(t => g.inline.test(t))).map(g => g.id);
+    ids.forEach(id => screenTerms.add(id));
+    return termDefs(ids);
+  }
   function withTerms(fn) {
     const before = new Set(screenTerms);
     const html = fn();
@@ -249,6 +257,7 @@
         <div class="qcard__tags">${topicTag(q.topic)}<span class="tl-tag">${TYPE_NAME[q.type]}</span>${round.kind === 'focus' ? '<span class="tl-tag tl-tag--gold">Focus round</span>' : ''}</div>
         ${head.html}
         ${head.defs}
+        ${answerTermDefs(q.options || (q.items || []).map(it => it.text).concat((q.pairs || []).map(p => p.left)))}
         <div class="qcard__body"></div>
       </article>
       <div class="feedback-slot"></div>
@@ -270,17 +279,16 @@
     } else if (q.type === 'thermo') {
       const start = q.range ? (q.range[0] > 60 ? 160 : 100) : (q.answer >= 100 ? 90 : 110);
       widget = HC.thermometer.build({ labelledBy: 'q-prompt', describedBy: q.context ? 'q-context thermo-help' : 'thermo-help', start });
-      body.append(widget.el);
       const help = document.createElement('p');
       help.className = 'thermo-help';
       help.id = 'thermo-help';
       // No hint about the answer here: the acceptable range shows only in the feedback.
-      help.textContent = 'Drag the thermometer or use the buttons. With a keyboard, use the arrow keys (Shift for 10°).';
-      body.append(help);
+      help.textContent = 'Drag the thermometer or tap the buttons. Arrow keys work too (Shift for 10°).';
+      body.append(help, widget.el);
       bar.innerHTML = `<button class="tl-btn tl-btn--primary" type="button" data-check>Check temperature</button>`;
     } else if (q.type === 'sort') {
       widget = HC.sortGame.build({
-        items: q.items, labelledBy: 'q-prompt', announce,
+        items: q.items, labels: q.labels, labelledBy: 'q-prompt', announce,
         onDone: (allRight, results, details) => answer(allRight, { results, details }),
       });
       body.append(widget.el);
@@ -371,19 +379,24 @@
       widget.lock();
       widget.reveal(q, correct);
       if (q.range) answerLine = `${correct ? `${fmtF(detail.value)} works.` : `You chose ${fmtF(detail.value)}.`} Any temperature from ${q.range[0]}°F to ${q.range[1]}°F counts.`;
-      else answerLine = correct ? `${fmtF(q.answer)} exactly.` : `You chose ${fmtF(detail.value)}. The answer is ${fmtF(q.answer)}.`;
+      else if (correct) answerLine = `${fmtF(q.answer)} exactly.`;
+      // Hotter than a minimum (or colder than a maximum) is safe, just not the line itself: say so.
+      else if ((q.side === 'min' && detail.value > q.answer) || (q.side === 'max' && detail.value < q.answer)) answerLine = `You chose ${fmtF(detail.value)}. That’s safe, but the ${q.side === 'min' ? 'minimum' : 'limit'} is ${fmtF(q.answer)}: the number to know.`;
+      else answerLine = `You chose ${fmtF(detail.value)}. The ${q.side === 'min' ? 'minimum' : q.side === 'max' ? 'limit' : 'answer'} is ${fmtF(q.answer)}.`;
       extra = zoneStrip(q, detail.value);
     } else if (q.type === 'sort') {
+      // The reasons list below says it all; hide the piles so the phone scroll stays short.
+      const bins = $('.sort__bins', view); if (bins) bins.hidden = true;
       const n = detail.results.filter(Boolean).length;
       answerLine = `You sorted ${n} of ${q.items.length} correctly.`;
       extra = `<ul class="reasons" aria-label="Each card explained">${detail.details.map(d => `
-        <li class="${d.right ? 'is-right' : 'is-wrong'}"><span class="reasons__mark">${d.right ? 'Correct' : 'Not quite'}</span><span class="reasons__item">${esc(d.text)}: <strong>${d.safe ? 'safe' : 'unsafe'}</strong>.</span> ${esc(d.why)}</li>`).join('')}</ul>`;
+        <li class="${d.right ? 'is-right' : 'is-wrong'}"><span class="reasons__mark">${d.right ? 'Correct' : 'Not quite'}</span><span class="reasons__item">${esc(d.text)}: <strong>${esc(((d.safe ? (q.labels || {}).safe : (q.labels || {}).unsafe) || (d.safe ? 'safe' : 'unsafe')).toLowerCase())}</strong>.</span> ${esc(d.why)}</li>`).join('')}</ul>`;
     } else if (q.type === 'match') {
       widget.lock(detail.results);
       const n = detail.results.filter(Boolean).length;
       answerLine = `You matched ${n} of ${q.pairs.length} correctly.`;
       extra = `<ul class="reasons" aria-label="Each match explained">${q.pairs.map((p, i) => `
-        <li class="${detail.results[i] ? 'is-right' : 'is-wrong'}"><span class="reasons__mark">${detail.results[i] ? 'Correct' : 'Not quite'}</span><span class="reasons__item">${esc(p.left)}: <strong>${p.right}°F</strong>${detail.results[i] ? '' : ` (you chose ${detail.picks[i]}°F)`}.</span> ${esc(p.why)}</li>`).join('')}</ul>`;
+        <li class="${detail.results[i] ? 'is-right' : 'is-wrong'}"><span class="reasons__mark">${detail.results[i] ? 'Correct' : 'Not quite'}</span><span class="reasons__item">${esc(p.left)}: <strong>${p.right}°F</strong>${detail.results[i] ? '' : ` (you chose ${detail.picks[i]}°F${q.prompt.includes('minimum') && detail.picks[i] > p.right ? ': safe, but more than the minimum' : ''})`}.</span> ${esc(p.why)}</li>`).join('')}</ul>`;
     }
     if (!correct && !HC.reducedMotion()) $('.qcard', view).classList.add('is-wrong');
 
@@ -400,6 +413,7 @@
         ${extra}
         ${ruleWhy.html}
         ${ruleWhy.defs}
+        ${/^(tphc|date)$/.test(q.topic) || /Annex 5/.test(q.ref) ? '<p class="feedback__next">Local codes often differ on this one: check with your manager.</p>' : ''}
         <p class="feedback__next">${next}</p>
         <p class="tl-fine">${/^FDA/.test(q.ref) ? esc(q.ref) : `FDA Food Code 2022, section ${esc(q.ref)}`}</p>
       </section>`;
@@ -494,7 +508,11 @@
     else {
       const best = tried.slice().sort((a, b) => b.s.mastery - a.s.mastery)[0];
       const weakest = stats.slice().sort((a, b) => a.s.mastery - b.s.mastery)[0];
-      summary = `Strongest topic: ${best.t.name} (${Math.round(best.s.mastery * 100)}%). Most room to grow: ${weakest.t.name} (${Math.round(weakest.s.mastery * 100)}%).`;
+      const pctOf = x => Math.round(x.s.mastery * 100);
+      // Only name a strongest topic once one actually stands out.
+      if (pctOf(best) === 0) summary = `You’ve tried ${tried.length} of ${stats.length} topics. Mastery grows as you get questions right on different days, so keep your streak going.`;
+      else if (pctOf(best) === pctOf(weakest)) summary = `All topics are level at ${pctOf(best)}%. Keep going to pull ahead.`;
+      else summary = `Strongest topic: ${best.t.name} (${pctOf(best)}%). Most room to grow: ${weakest.t.name} (${pctOf(weakest)}%).`;
     }
     view.innerHTML = `
       <span class="tl-label">Saved on this device only</span>
@@ -567,7 +585,7 @@
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     view.innerHTML = `
       <div class="about">
-        <span class="tl-label">Hot &amp; Cold · Version 2.0</span>
+        <span class="tl-label">Hot &amp; Cold · Version ${HC.APP_VERSION}</span>
         <h1 class="view__title" id="about-title" tabindex="-1" data-focus>About this coach</h1>
         <p class="tl-lead">A 3-minute practice round before each shift, for your first 2 weeks in a restaurant kitchen and beyond. It covers the temperature and time rules that matter most on the line.</p>
         ${localNote}
@@ -587,10 +605,11 @@
         </dl>
         <h2>Where the rules come from</h2>
         <p>Every number comes from the U.S. FDA Food Code 2022, and each answer shows its section. This is a practice tool, not legal advice or a certification course.</p>
+        <h2>For kitchen managers</h2>
+        <p>Rolling this out to a crew? The <a href="manager.html">kitchen manager guide</a> has a 5-minute pre-shift routine and how to read the Progress tab. It prints on one page.</p>
         <h2>Your data</h2>
         <p>Starting over? This clears your progress from this device.</p>
         <p><button class="tl-btn tl-btn--secondary" type="button" data-reset>Reset progress</button></p>
-        <p class="tl-fine">Made by Tideline Learning Studio.</p>
       </div>`;
   }
 
@@ -654,11 +673,21 @@
   // Keep the streak honest across midnight if the app stays open.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { state = HC.load(); renderHeader(); if (!round && !lastResult) route(); } });
 
+  document.querySelectorAll('[data-app-version]').forEach(el => { el.textContent = `version ${HC.APP_VERSION}`; });
+
   // ---------------------------------------------------------------- offline and updates
   // A new version installs in the background and waits. We show an
   // "Update ready" bar; tapping it switches to the new version and reloads.
   let swReg = null;
   let reloading = false;
+  // In the first seconds after opening, before a round starts, switch to the
+  // new version straight away: a clean takeover the learner hardly notices.
+  // Later, never reload under someone: show the bar and let them choose.
+  HC.autoUpdateMs = 8000;
+  function updateReady() {
+    if (!round && !lastResult && performance.now() < HC.autoUpdateMs) applyUpdate();
+    else showUpdateBar();
+  }
   function showUpdateBar() {
     if (document.querySelector('.update-bar')) return;
     const bar = document.createElement('div');
@@ -676,11 +705,11 @@
   }
   function watchForUpdates(reg) {
     swReg = reg;
-    if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
+    if (reg.waiting && navigator.serviceWorker.controller) updateReady();
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
       w && w.addEventListener('statechange', () => {
-        if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar();
+        if (w.state === 'installed' && navigator.serviceWorker.controller && reg.waiting === w) updateReady();
         if (w.state === 'activated' && !navigator.serviceWorker.controller && !round) toast('Ready to work offline.');
       });
     });

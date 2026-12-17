@@ -1,0 +1,57 @@
+/* Kitchen manager guide (manager.html). Tokens only. Prints on one page. */
+.skip { position: absolute; left: var(--tl-space-3); top: calc(-1 * var(--tl-space-8)); z-index: 60; background: var(--tl-bg-raised); color: var(--tl-action); padding: var(--tl-space-2) var(--tl-space-3); border-radius: var(--tl-radius-sm); }
+.skip:focus { top: var(--tl-space-3); }
+.guide { max-width: 60rem; margin: 0 auto; padding: var(--tl-space-6) var(--tl-space-4) var(--tl-space-7); }
+.guide h1 { font-family: var(--tl-font-heading); font-weight: var(--tl-weight-regular); font-size: var(--tl-text-2xl); line-height: var(--tl-leading-snug); letter-spacing: var(--tl-tracking-tight); margin: var(--tl-space-1) 0 var(--tl-space-3); }
+.guide h2 { font-family: var(--tl-font-heading); font-weight: var(--tl-weight-semibold); font-size: var(--tl-text-lg); margin: 0 0 var(--tl-space-3); padding-top: var(--tl-space-3); border-top: var(--tl-border-accent) solid var(--tl-accent); display: inline-block; }
+.guide section { margin-top: var(--tl-space-6); }
+.guide .tl-lead { max-width: var(--tl-measure); }
+.guide__actions { display: flex; flex-wrap: wrap; gap: var(--tl-space-3); margin: var(--tl-space-4) 0 0; }
+.guide__actions .tl-btn--sm { min-height: var(--tl-touch); }
+.guide__local { margin-top: var(--tl-space-5); max-width: none; }
+.guide__url { font-weight: var(--tl-weight-semibold); overflow-wrap: anywhere; }
+.guide__grid { display: grid; gap: 0 var(--tl-space-7); }
+.steps, .routine { margin: 0; padding-left: var(--tl-space-5); }
+.steps li, .routine li { margin-bottom: var(--tl-space-3); }
+.routine { list-style: none; padding: 0; }
+.routine li { padding: var(--tl-space-3) var(--tl-space-4); background: var(--tl-bg-raised); border: var(--tl-border-hairline) solid var(--tl-border); border-left: var(--tl-border-accent) solid var(--tl-action); border-radius: 0 var(--tl-radius-sm) var(--tl-radius-sm) 0; }
+.routine__time { display: block; font-size: var(--tl-text-xs); font-weight: var(--tl-weight-semibold); letter-spacing: var(--tl-tracking-label); text-transform: uppercase; color: var(--tl-action); margin-bottom: var(--tl-space-1); }
+.readings { margin: 0; display: grid; gap: var(--tl-space-3) var(--tl-space-6); }
+.readings div { padding-bottom: var(--tl-space-3); border-bottom: var(--tl-border-hairline) solid var(--tl-border); }
+.readings dt { font-weight: var(--tl-weight-semibold); }
+.readings dd { margin: var(--tl-space-1) 0 0; }
+.guide__fine { margin-top: var(--tl-space-5); max-width: none; }
+.studio-footer { margin-top: var(--tl-space-6); padding-top: var(--tl-space-5); border-top: var(--tl-border-hairline) solid var(--tl-border); font-size: var(--tl-text-sm); color: var(--tl-text-muted); }
+.studio-footer p { margin: var(--tl-space-2) 0 0; }
+.studio-footer__logo { display: inline-block; }
+.studio-footer__logo img { display: block; width: 158px; height: auto; }
+a:focus-visible, .tl-btn:focus-visible { outline: var(--tl-focus-width) solid var(--tl-focus); outline-offset: var(--tl-focus-offset); }
+@media (min-width: 760px) {
+  .guide { padding-top: var(--tl-space-7); }
+  .guide__grid { grid-template-columns: 1fr 1fr; }
+  .readings { grid-template-columns: 1fr 1fr; }
+}
+
+/* One printed page: tighter type and spacing, no buttons. */
+@media print {
+  @page { margin: 9mm 11mm; }
+  body.tl-base { background: var(--tl-bg-raised); font-size: 8.75pt; line-height: 1.28; }
+  .no-print, .skip { display: none !important; }
+  .guide { max-width: none; padding: 0; }
+  .guide h1 { font-size: 19pt; margin: 2pt 0 3pt; }
+  .guide h2 { font-size: 12pt; margin-bottom: 4pt; padding-top: 4pt; }
+  .guide section { margin-top: 6pt; break-inside: avoid; }
+  .guide .tl-lead { font-size: 10pt; max-width: none; margin: 0; }
+  .guide .tl-label { margin: 0; }
+  .guide__local { margin-top: 8pt; padding: 6pt 10pt; }
+  .guide__grid { grid-template-columns: 1fr 1fr; gap: 0 18pt; }
+  .readings { grid-template-columns: 1fr 1fr; gap: 4pt 18pt; }
+  .readings div { padding-bottom: 4pt; }
+  .steps li, .routine li { margin-bottom: 4pt; }
+  .routine li { padding: 4pt 8pt; }
+  .guide__fine { margin-top: 8pt; }
+  .studio-footer { margin-top: 6pt; padding-top: 5pt; display: flex; align-items: center; gap: 12pt; }
+  .studio-footer p { margin: 0; }
+  .studio-footer__logo img { width: 96px; }
+  .guide p.tl-small { margin: 2pt 0 0; }
+}

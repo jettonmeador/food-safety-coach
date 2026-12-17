@@ -226,9 +226,9 @@ button { font: inherit; }
 .readout__f { display: block; font-family: var(--tl-font-heading); font-size: var(--tl-text-2xl); font-weight: var(--tl-weight-semibold); line-height: 1; font-variant-numeric: tabular-nums; color: var(--tl-text); }
 .readout__c { display: block; margin-top: var(--tl-space-1); color: var(--tl-text-muted); font-size: var(--tl-text-base); font-variant-numeric: tabular-nums; }
 .readout__zone { display: inline-block; margin-top: var(--tl-space-3); }
-.stepper { display: flex; justify-content: center; gap: var(--tl-space-3); margin-top: var(--tl-space-4); }
-.stepper .tl-btn { min-width: 64px; min-height: 56px; padding: 0 var(--tl-space-3); font-size: var(--tl-text-md); font-variant-numeric: tabular-nums; }
-.thermo-help { margin: var(--tl-space-4) 0 0; font-size: var(--tl-text-sm); color: var(--tl-text-muted); }
+.stepper { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tl-space-2); margin-top: var(--tl-space-4); }
+.stepper .tl-btn { min-width: 0; min-height: 52px; padding: 0 var(--tl-space-3); font-size: var(--tl-text-md); font-variant-numeric: tabular-nums; }
+.thermo-help { margin: 0 0 var(--tl-space-3); font-size: var(--tl-text-sm); color: var(--tl-text-muted); }
 
 /* ---------- Sort question ---------- */
 .sort { touch-action: pan-y; }
@@ -376,7 +376,7 @@ button { font: inherit; }
 @media (max-width: 380px) {
   .thermo-q { grid-template-columns: 124px 1fr; gap: var(--tl-space-3); }
   .readout__f { font-size: var(--tl-text-xl); }
-  .stepper .tl-btn { min-width: 56px; }
+  .stepper .tl-btn { padding: 0 var(--tl-space-2); font-size: var(--tl-text-base); }
   .brand__sub { display: none; }
 }
 
@@ -525,3 +525,14 @@ button { font: inherit; }
 .update-bar .tl-btn { flex: none; min-height: var(--tl-touch); }
 @media (min-width: 900px) { .update-bar { bottom: var(--tl-space-5); } }
 @media print { .update-bar { display: none !important; } }
+
+/* ---------- Studio footer (after the brand kit's own style guide footer) ---------- */
+.studio-footer { margin-top: var(--tl-space-8); padding-top: var(--tl-space-5); border-top: var(--tl-border-hairline) solid var(--tl-border); font-size: var(--tl-text-sm); color: var(--tl-text-muted); }
+.studio-footer p { margin: var(--tl-space-2) 0 0; max-width: var(--tl-measure); }
+.studio-footer__logo { display: inline-block; border-radius: var(--tl-radius-sm); }
+.studio-footer__logo img { display: block; width: 158px; height: auto; }
+.studio-footer a:not(.studio-footer__logo) { color: var(--tl-action); display: inline-block; min-height: var(--tl-touch); padding: var(--tl-space-3) 0; }
+.studio-footer a:focus-visible { outline: var(--tl-focus-width) solid var(--tl-focus); outline-offset: var(--tl-focus-offset); }
+/* Out of the way during a practice round. */
+.app-main:has(.qcard) .studio-footer, .app-main:has(.results) .studio-footer { display: none; }
+@media print { .studio-footer { display: none; } }
