@@ -7,6 +7,7 @@
   function build({ items, labelledBy, onDone, announce }) {
     let i = 0;
     const results = [];
+    const details = [];
     const wrap = document.createElement('div');
     wrap.className = 'sort';
     wrap.setAttribute('role', 'group');
@@ -39,6 +40,7 @@
       const saidSafe = choice === 'safe';
       const right = saidSafe === it.safe;
       results.push(right);
+      details.push({ text: it.text, safe: it.safe, saidSafe, right, why: it.why });
       const c = card;
       card = null;
       c.classList.add(saidSafe ? 'fly-safe' : 'fly-unsafe');
@@ -56,7 +58,7 @@
           stage.hidden = true;
           wrap.querySelector('.sort__buttons').hidden = true;
           wrap.querySelector('.sort__swipe').hidden = true;
-          onDone && onDone(results.every(Boolean), results);
+          onDone && onDone(results.every(Boolean), results, details);
         }
       };
       HC.reducedMotion() ? next() : setTimeout(next, 180);

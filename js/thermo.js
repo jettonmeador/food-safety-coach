@@ -87,6 +87,11 @@
       mercury.setAttribute('y', y);
       mercury.setAttribute('height', BULB_Y - y);
       knob.setAttribute('transform', `translate(0 ${y})`);
+      // Color the liquid by zone as it moves: cold, danger zone, hot.
+      const zone = value <= 41 ? 'cold' : value >= 135 ? 'hot' : 'danger';
+      thermo.classList.toggle('zone-cold', zone === 'cold');
+      thermo.classList.toggle('zone-danger', zone === 'danger');
+      thermo.classList.toggle('zone-hot', zone === 'hot');
       fEl.textContent = `${value}°F`;
       cEl.textContent = `${HC.toC(value)}°C`;
       thermo.setAttribute('aria-valuenow', value);

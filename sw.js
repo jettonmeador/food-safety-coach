@@ -1,6 +1,7 @@
 // Hot & Cold service worker: precache everything, then serve from cache.
-// The app makes no other network requests. Bump VERSION when files change.
-const VERSION = 'hotcold-v1.0.1';
+// The app makes no other network requests. Bump VERSION when files change:
+// phones then show an "Update ready" bar and switch when the learner taps it.
+const VERSION = 'hotcold-v2.0.0';
 const FILES = [
   './',
   './index.html',
@@ -14,6 +15,7 @@ const FILES = [
   './js/icons.js',
   './js/thermo.js',
   './js/sort.js',
+  './js/match.js',
   './js/app.js',
   './fonts/fraunces-latin-wght-normal.woff2',
   './fonts/inter-latin-wght-normal.woff2',
@@ -28,7 +30,12 @@ const FILES = [
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)));
+});
+
+// A new version waits until the learner taps "Update now" in the app.
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {

@@ -11,6 +11,8 @@
     cool: svg('<path d="M3 17h18M5 17v-3a7 7 0 0 1 14 0v3"/><path d="M12 7V4M9 4h6"/><path d="M8.5 20.5h7"/>'),
     reheat: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v4.5h-4.5"/><path d="M12 8.5v4l2.5 1.5"/>'),
     thaw: svg('<path d="M12 3.5c3 4 5.5 7 5.5 10.2A5.5 5.5 0 0 1 6.5 13.7C6.5 10.5 9 7.5 12 3.5z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>'),
+    roast: svg('<path d="M4 14.5c0-4 3.6-7 8-7s8 3 8 7z"/><path d="M2.5 14.5h19M12 7.5V5.5M10.5 5.5h3"/><path d="M6 17.5h12"/>'),
+    calendar: svg('<rect x="4" y="5.5" width="16" height="15" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/><path d="M8.5 14h3"/>'),
     check: svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>'),
     cross: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
     close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
@@ -26,5 +28,5 @@
     plus: svg('<path d="M12 6v12M6 12h12"/>'),
     swipe: svg('<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>'),
   };
-  HC.topicIcon = { cold: 'snow', hot: 'flame', danger: 'zone', cook: 'pot', cool: 'cool', reheat: 'reheat', thaw: 'thaw' };
+  HC.topicIcon = { cold: 'snow', hot: 'flame', danger: 'zone', cook: 'pot', roast: 'roast', cool: 'cool', reheat: 'reheat', thaw: 'thaw', tphc: 'clock', date: 'calendar' };
 })(window.HC = window.HC || {});

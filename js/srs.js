@@ -13,7 +13,7 @@ const dayNumber = (d = new Date()) =>
   Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
 
 function emptyState() {
-  return { version: 1, cards: {}, streak: 0, bestStreak: 0, lastRoundDay: null, rounds: 0, answered: 0, correct: 0, installTipDismissed: false };
+  return { version: 1, cards: {}, streak: 0, bestStreak: 0, lastRoundDay: null, rounds: 0, answered: 0, correct: 0, installTipDismissed: false, termsSeen: {} };
 }
 
 function load(storage = globalThis.localStorage) {
@@ -51,7 +51,7 @@ function grade(state, id, correct, today = dayNumber()) {
 
 // Pick a round: missed and overdue cards first (lowest box, oldest due),
 // then new cards, then whatever is due soonest. Mixes topics and makes sure
-// the round has at least one thermometer and one sort question when it can.
+// a full round has a thermometer, a sort and a match question when it can.
 function pickRound(questions, state, today = dayNumber(), size = ROUND_SIZE, rand = Math.random) {
   const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const seenQs = questions.filter(q => state.cards[q.id]);
@@ -65,6 +65,11 @@ function pickRound(questions, state, today = dayNumber(), size = ROUND_SIZE, ran
   const picked = [];
   const perTopic = {};
   const take = q => { picked.push(q); perTopic[q.topic] = (perTopic[q.topic] || 0) + 1; };
+  // Pass 0: every missed card gets in, whatever its topic.
+  for (const q of due) {
+    const c = state.cards[q.id];
+    if (picked.length < size && c.box === 0 && c.misses > 0) take(q);
+  }
   // Pass 1: at most 1 per topic. Pass 2: at most 2. Pass 3: anything.
   for (const cap of [1, 2, Infinity]) {
     for (const q of pool) {
@@ -81,7 +86,8 @@ function pickRound(questions, state, today = dayNumber(), size = ROUND_SIZE, ran
     const onlyOfType = picked[i].type !== 'choice' && picked.filter(q => q.type === picked[i].type).length === 1;
     return isMiss || onlyOfType;
   };
-  for (const type of ['thermo', 'sort']) {
+  const wanted = size >= 6 ? ['thermo', 'sort', 'match'] : ['thermo', 'sort'];
+  for (const type of wanted) {
     if (picked.some(q => q.type === type)) continue;
     let done = false;
     for (const cand of pool.filter(q => q.type === type && !picked.includes(q))) {
@@ -93,10 +99,38 @@ function pickRound(questions, state, today = dayNumber(), size = ROUND_SIZE, ran
       }
       if (at >= 0) { picked[at] = cand; done = true; break; }
     }
-    if (!done) {
+    if (!done && type !== 'match') {
       const cand = pool.find(q => q.type === type && !picked.includes(q));
       for (let i = picked.length - 1; cand && i >= 0; i--) if (!protectedAt(i)) { picked[i] = cand; break; }
     }
+  }
+  return picked;
+}
+
+// Weak topics: tried topics ranked by recent misses, then lowest mastery.
+// Returns topic ids, weakest first. Topics never tried aren't "weak" yet.
+function weakTopics(questions, state, topics) {
+  const rows = topics.map(t => {
+    const qs = questions.filter(q => q.topic === t.id && state.cards[q.id]);
+    if (!qs.length) return null;
+    const misses = qs.filter(q => state.cards[q.id].box === 0 && state.cards[q.id].misses > 0).length;
+    const st = topicStats(questions, state, t.id);
+    const acc = st.accuracy === null ? 1 : st.accuracy;
+    return { id: t.id, misses, acc, mastery: st.mastery };
+  }).filter(Boolean).filter(r => r.misses > 0 || r.acc < 0.8);
+  return rows.sort((a, b) => (b.misses - a.misses) || (a.acc - b.acc) || (a.mastery - b.mastery)).map(r => r.id);
+}
+
+// A focus round on 1 or 2 topics: their questions first (misses first),
+// topped up from the rest of the bank if the topics are small.
+function pickFocus(questions, state, topicIds, today = dayNumber(), size = ROUND_SIZE, rand = Math.random) {
+  const inFocus = questions.filter(q => topicIds.includes(q.topic));
+  const score = q => { const c = state.cards[q.id]; if (!c) return 1; return c.box === 0 && c.misses > 0 ? 0 : 2 + c.box; };
+  const shuffled = inFocus.slice().sort(() => rand() - 0.5).sort((a, b) => score(a) - score(b));
+  const picked = shuffled.slice(0, size);
+  if (picked.length < size) {
+    const rest = pickRound(questions.filter(q => !picked.includes(q)), state, today, size - picked.length, rand);
+    picked.push(...rest);
   }
   return picked;
 }
@@ -149,4 +183,6 @@ HC.pickRound = pickRound;
 HC.finishRound = finishRound;
 HC.liveStreak = liveStreak;
 HC.topicStats = topicStats;
+HC.weakTopics = weakTopics;
+HC.pickFocus = pickFocus;
 })(typeof window !== 'undefined' ? (window.HC = window.HC || {}) : (globalThis.HC = globalThis.HC || {}));

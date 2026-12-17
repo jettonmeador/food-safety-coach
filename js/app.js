@@ -126,6 +126,20 @@
       <p>These rules come from the FDA Food Code 2022. Your state or local health code can differ. When they do, follow your local code and your manager.</p>
     </aside>`;
 
+  // Weak-topic review: offer a focus round on the 1 or 2 trickiest topics.
+  function focusCard() {
+    if (!state.rounds) return '';
+    const weak = HC.weakTopics(HC.QUESTIONS, state, HC.TOPICS).slice(0, 2);
+    if (!weak.length) return '';
+    const names = weak.map(id => TOPIC[id].name);
+    return `<section class="tl-card app-card focus-card" aria-labelledby="focus-title">
+      <h2 class="tl-label" id="focus-title">Focus round</h2>
+      <p class="focus-card__lead">Your trickiest ${weak.length === 1 ? 'topic' : 'topics'} right now: <strong>${esc(names.join(' and '))}</strong>.</p>
+      <p class="tl-small">6 questions from ${weak.length === 1 ? 'that topic' : 'those topics'}, missed ones first.</p>
+      <button class="tl-btn tl-btn--secondary btn-block" type="button" data-focus-start="${weak.join(',')}">Practice ${weak.length === 1 ? 'it' : 'them'}</button>
+    </section>`;
+  }
+
   function renderToday() {
     const view = $('[data-view="today"]');
     if (round) return renderQuestion();
@@ -152,16 +166,50 @@
             ? `<button class="tl-btn tl-btn--secondary btn-block" type="button" data-start="extra">Practice 6 more</button>`
             : `<button class="tl-btn tl-btn--primary btn-block" type="button" data-start="daily">${first ? 'Start your first round' : 'Start today’s round'}${HC.icon.arrowRight}</button>`}
         </section>
+        ${focusCard()}
         ${installTip()}
         ${ruleOfDay()}
         ${localNote}
       </div>`;
   }
 
+  // ---------------------------------------------------------------- glossary terms
+  // The first time a learner meets a term (like "TCS food"), its meaning opens
+  // right there. After that the term stays a button they can tap to see it again.
+  let screenTerms = new Set();
+  const TERM = Object.fromEntries(HC.GLOSSARY.map(g => [g.id, g]));
+  function termify(text) {
+    let html = esc(text);
+    for (const g of HC.GLOSSARY) {
+      if (!g.inline || screenTerms.has(g.id)) continue;
+      const m = html.match(g.inline);
+      if (!m) continue;
+      screenTerms.add(g.id);
+      const first = !state.termsSeen[g.id];
+      html = html.slice(0, m.index) + `<button class="term" type="button" data-term="${g.id}" aria-expanded="${first}" aria-controls="def-${g.id}">${m[0]}</button>` + html.slice(m.index + m[0].length);
+    }
+    return html;
+  }
+  // Definition boxes for the terms used in a block of text, placed after it.
+  function termDefs(ids) {
+    return ids.map(id => {
+      const g = TERM[id];
+      const open = !state.termsSeen[id];
+      if (open) state.termsSeen[id] = true;
+      return `<div class="term-def" id="def-${id}"${open ? '' : ' hidden'}><span class="term-def__label">${open ? 'New term' : 'Term'}</span><p><strong>${esc(g.term)}:</strong> ${esc(g.def)}</p></div>`;
+    }).join('');
+  }
+  function withTerms(fn) {
+    const before = new Set(screenTerms);
+    const html = fn();
+    const added = [...screenTerms].filter(id => !before.has(id));
+    return { html, defs: termDefs(added) };
+  }
+
   // ---------------------------------------------------------------- round
-  function startRound(extra) {
-    const qs = HC.pickRound(HC.QUESTIONS, state, today());
-    round = { qs, idx: 0, results: [], answered: false, extra };
+  function startRound(kind, focusTopics) {
+    const qs = kind === 'focus' ? HC.pickFocus(HC.QUESTIONS, state, focusTopics, today()) : HC.pickRound(HC.QUESTIONS, state, today());
+    round = { qs, idx: 0, results: [], answered: false, kind, focusTopics: focusTopics || null };
     lastResult = null;
     if (location.hash !== '#today' && location.hash !== '') location.hash = '#today';
     renderQuestion(true);
@@ -180,8 +228,9 @@
     </div>`;
   }
 
-  let widget = null; // current thermometer or sort widget
+  let widget = null; // current thermometer, sort or match widget
   let choiceValue = null;
+  const TYPE_NAME = { choice: 'Pick one', thermo: 'Thermometer', sort: 'Sort it', match: 'Match it' };
 
   function renderQuestion(focus) {
     const view = $('[data-view="today"]');
@@ -189,18 +238,22 @@
     const topic = TOPIC[q.topic];
     widget = null;
     choiceValue = null;
-    const typeName = { choice: 'Pick one', thermo: 'Thermometer', sort: 'Sort it' }[q.type];
+    screenTerms = new Set();
+    const head = withTerms(() => `
+        <h2 class="qcard__prompt" id="q-prompt" tabindex="-1" data-focus>${termify(q.prompt)}</h2>
+        ${q.context ? `<p class="qcard__context" id="q-context">${termify(q.context)}</p>` : ''}`);
     view.innerHTML = `
       ${progressBar()}
       <h1 class="sr-only" id="today-title">Question ${round.idx + 1} of ${round.qs.length}</h1>
-      <article class="tl-card qcard tone-border-${topic.tone === 'zone' ? 'zone' : topic.tone}" aria-labelledby="q-prompt">
-        <div class="qcard__tags">${topicTag(q.topic)}<span class="tl-tag">${typeName}</span></div>
-        <h2 class="qcard__prompt" id="q-prompt" tabindex="-1" data-focus>${esc(q.prompt)}</h2>
-        ${q.context ? `<p class="qcard__context" id="q-context">${esc(q.context)}</p>` : ''}
+      <article class="tl-card qcard tone-border-${topic.tone}" data-qid="${q.id}" aria-labelledby="q-prompt">
+        <div class="qcard__tags">${topicTag(q.topic)}<span class="tl-tag">${TYPE_NAME[q.type]}</span>${round.kind === 'focus' ? '<span class="tl-tag tl-tag--gold">Focus round</span>' : ''}</div>
+        ${head.html}
+        ${head.defs}
         <div class="qcard__body"></div>
       </article>
       <div class="feedback-slot"></div>
       <div class="action-bar"></div>`;
+    persist();
     const body = $('.qcard__body', view);
     const bar = $('.action-bar', view);
 
@@ -221,16 +274,24 @@
       const help = document.createElement('p');
       help.className = 'thermo-help';
       help.id = 'thermo-help';
-      help.textContent = (q.hint ? q.hint + ' ' : '') + 'Drag the thermometer or use the buttons. With a keyboard, use the arrow keys (Shift for 10°).';
+      // No hint about the answer here: the acceptable range shows only in the feedback.
+      help.textContent = 'Drag the thermometer or use the buttons. With a keyboard, use the arrow keys (Shift for 10°).';
       body.append(help);
       bar.innerHTML = `<button class="tl-btn tl-btn--primary" type="button" data-check>Check temperature</button>`;
     } else if (q.type === 'sort') {
       widget = HC.sortGame.build({
         items: q.items, labelledBy: 'q-prompt', announce,
-        onDone: (allRight, results) => answer(allRight, { results }),
+        onDone: (allRight, results, details) => answer(allRight, { results, details }),
       });
       body.append(widget.el);
       bar.hidden = true;
+    } else if (q.type === 'match') {
+      widget = HC.matchGame.build({
+        q, labelledBy: 'q-prompt', announce,
+        onChange: done => { $('[data-check]', view).disabled = !done; },
+      });
+      body.append(widget.el);
+      bar.innerHTML = `<button class="tl-btn tl-btn--primary" type="button" data-check disabled>Check matches</button>`;
     }
     if (focus) $('#q-prompt').focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -246,7 +307,43 @@
       const v = widget.value;
       const ok = q.range ? v >= q.range[0] && v <= q.range[1] : v === q.answer;
       answer(ok, { value: v });
+    } else if (q.type === 'match') {
+      if (!widget.complete()) return;
+      const picks = widget.picks;
+      const results = q.pairs.map((p, i) => picks[i] === p.right);
+      answer(results.every(Boolean), { picks, results });
     }
+  }
+
+  // A compact strip with the three zones, where the learner landed and the
+  // answer, so the zones stay in view next to the feedback.
+  const STRIP_MAX = 180;
+  const pct = f => `${Math.max(0, Math.min(100, (f / STRIP_MAX) * 100)).toFixed(2)}%`;
+  function zoneStrip(q, value) {
+    const ans = q.range ? `${q.range[0]}°F to ${q.range[1]}°F` : `${q.answer}°F`;
+    return `<figure class="zstrip" aria-label="Where your answer sits: ${value}°F. Answer: ${ans}. Cold is 41°F and below, the danger zone is 41°F to 135°F, hot is 135°F and above.">
+      <div class="zstrip__you" aria-hidden="true"><span class="zstrip__pin" data-left="${value}">You: ${value}°F</span></div>
+      <div class="zstrip__bar" aria-hidden="true">
+        <span class="zstrip__seg zstrip__seg--cold" data-w="41"></span>
+        <span class="zstrip__seg zstrip__seg--danger" data-w="94"></span>
+        <span class="zstrip__seg zstrip__seg--hot" data-w="45"></span>
+        ${q.range ? `<span class="zstrip__band" data-left="${q.range[0]}" data-right="${q.range[1]}"></span>` : `<span class="zstrip__line" data-left="${q.answer}"></span>`}
+        <span class="zstrip__dot" data-left="${value}"></span>
+      </div>
+      <div class="zstrip__ticks" aria-hidden="true"><span data-left="41">41°F</span><span data-left="135">135°F</span></div>
+      <div class="zstrip__names" aria-hidden="true"><span class="zstrip__name--cold" data-w="41">Cold</span><span class="zstrip__name--danger" data-w="94">Danger zone</span><span class="zstrip__name--hot" data-w="45">Hot</span></div>
+      <figcaption class="zstrip__key"><span class="zstrip__key-ans"></span>Answer: ${ans}</figcaption>
+    </figure>`;
+  }
+  function layoutStrip(root) {
+    root.querySelectorAll('.zstrip [data-w]').forEach(el => { el.style.width = pct(Number(el.dataset.w)); });
+    root.querySelectorAll('.zstrip [data-left]').forEach(el => { el.style.left = pct(Number(el.dataset.left)); });
+    // Keep the "You" label inside the strip near either end.
+    root.querySelectorAll('.zstrip__pin').forEach(el => {
+      const v = Number(el.dataset.left);
+      el.style.transform = `translateX(${v < 40 ? -15 : v > 150 ? -85 : -50}%)`;
+    });
+    root.querySelectorAll('.zstrip [data-right]').forEach(el => { el.style.width = `calc(${pct(Number(el.dataset.right))} - ${pct(Number(el.dataset.left))})`; });
   }
 
   function answer(correct, detail) {
@@ -255,10 +352,10 @@
     round.answered = true;
     round.results.push(correct);
     const card = HC.grade(state, q.id, correct, today());
-    persist();
 
-    // Mark the question itself.
+    // Mark the question itself, and build the per-item lines for the feedback.
     let answerLine = '';
+    let extra = '';
     if (q.type === 'choice') {
       const form = $('.tl-quiz', view);
       form.setAttribute('data-answered', '');
@@ -273,11 +370,20 @@
     } else if (q.type === 'thermo') {
       widget.lock();
       widget.reveal(q, correct);
-      if (q.range) answerLine = correct ? `${fmtF(detail.value)} is in range.` : `You chose ${fmtF(detail.value)}. Any temperature from ${q.range[0]}°F to ${q.range[1]}°F works.`;
+      if (q.range) answerLine = `${correct ? `${fmtF(detail.value)} works.` : `You chose ${fmtF(detail.value)}.`} Any temperature from ${q.range[0]}°F to ${q.range[1]}°F counts.`;
       else answerLine = correct ? `${fmtF(q.answer)} exactly.` : `You chose ${fmtF(detail.value)}. The answer is ${fmtF(q.answer)}.`;
+      extra = zoneStrip(q, detail.value);
     } else if (q.type === 'sort') {
       const n = detail.results.filter(Boolean).length;
       answerLine = `You sorted ${n} of ${q.items.length} correctly.`;
+      extra = `<ul class="reasons" aria-label="Each card explained">${detail.details.map(d => `
+        <li class="${d.right ? 'is-right' : 'is-wrong'}"><span class="reasons__mark">${d.right ? 'Correct' : 'Not quite'}</span><span class="reasons__item">${esc(d.text)}: <strong>${d.safe ? 'safe' : 'unsafe'}</strong>.</span> ${esc(d.why)}</li>`).join('')}</ul>`;
+    } else if (q.type === 'match') {
+      widget.lock(detail.results);
+      const n = detail.results.filter(Boolean).length;
+      answerLine = `You matched ${n} of ${q.pairs.length} correctly.`;
+      extra = `<ul class="reasons" aria-label="Each match explained">${q.pairs.map((p, i) => `
+        <li class="${detail.results[i] ? 'is-right' : 'is-wrong'}"><span class="reasons__mark">${detail.results[i] ? 'Correct' : 'Not quite'}</span><span class="reasons__item">${esc(p.left)}: <strong>${p.right}°F</strong>${detail.results[i] ? '' : ` (you chose ${detail.picks[i]}°F)`}.</span> ${esc(p.why)}</li>`).join('')}</ul>`;
     }
     if (!correct && !HC.reducedMotion()) $('.qcard', view).classList.add('is-wrong');
 
@@ -285,15 +391,20 @@
     const burst = correct
       ? `<span class="burst" aria-hidden="true"><svg viewBox="0 0 44 44"><g class="burst__dots">${[0, 45, 90, 135, 180, 225, 270, 315].map((a, k) => `<circle cx="${22 + 19 * Math.cos(a * Math.PI / 180)}" cy="${22 + 19 * Math.sin(a * Math.PI / 180)}" r="${k % 2 ? 2 : 2.8}" fill="currentColor"/>`).join('')}</g><circle class="burst__disc" cx="22" cy="22" r="16" fill="currentColor"/><path class="burst__check burst__mark" d="M14.5 22.5l5 5 10-10.5" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`
       : `<span class="burst" aria-hidden="true"><svg viewBox="0 0 44 44"><circle class="burst__disc" cx="22" cy="22" r="16" fill="currentColor"/><path class="burst__mark" d="M22 14v10" stroke-width="3.2" stroke-linecap="round"/><circle cx="22" cy="29.5" r="2" class="burst__dot"/></svg></span>`;
+    const ruleWhy = withTerms(() => `<p><strong>Rule:</strong> ${termify(q.rule)}</p>
+        <p><strong>Why:</strong> ${termify(q.why)}</p>`);
     $('.feedback-slot', view).innerHTML = `
       <section class="feedback ${correct ? '' : 'is-miss'}" aria-labelledby="fb-title">
         <div class="feedback__head">${burst}<h2 class="feedback__title" id="fb-title" tabindex="-1">${correct ? 'Correct' : 'Not quite'}</h2></div>
         ${answerLine ? `<p class="feedback__answer">${answerLine}</p>` : ''}
-        <p><strong>Rule:</strong> ${esc(q.rule)}</p>
-        <p><strong>Why:</strong> ${esc(q.why)}</p>
+        ${extra}
+        ${ruleWhy.html}
+        ${ruleWhy.defs}
         <p class="feedback__next">${next}</p>
-        <p class="tl-fine">FDA Food Code 2022, section ${esc(q.ref)}</p>
+        <p class="tl-fine">${/^FDA/.test(q.ref) ? esc(q.ref) : `FDA Food Code 2022, section ${esc(q.ref)}`}</p>
       </section>`;
+    persist();
+    layoutStrip(view);
     const last = round.idx === round.qs.length - 1;
     const ab = $('.action-bar', view);
     ab.hidden = false;
@@ -307,8 +418,16 @@
     pb.setAttribute('aria-valuetext', `${round.results.length} of ${round.qs.length} answered`);
     if (correct && navigator.vibrate && !HC.reducedMotion()) navigator.vibrate(15);
     $('#fb-title').focus({ preventScroll: true });
-    $('.feedback', view).scrollIntoView({ block: 'nearest', behavior: HC.reducedMotion() ? 'auto' : 'smooth' });
-    announce(`${correct ? 'Correct' : 'Not quite'}. ${answerLine.replace(/<[^>]+>/g, '')} Rule: ${q.rule} Why: ${q.why}`);
+    // Bring the feedback's top just under the header, so its title and (for
+    // thermometer questions) the zone strip are in full view.
+    const fb = $('.feedback', view);
+    const headerH = $('.app-header').getBoundingClientRect().height;
+    const top = fb.getBoundingClientRect().top + window.scrollY - headerH - 12;
+    if (fb.getBoundingClientRect().bottom > window.innerHeight - 140 || fb.getBoundingClientRect().top < headerH) {
+      window.scrollTo({ top: Math.max(0, top), behavior: HC.reducedMotion() ? 'auto' : 'smooth' });
+    }
+    const plain = s => String(s).replace(/<[^>]+>/g, '');
+    announce(`${correct ? 'Correct' : 'Not quite'}. ${plain(answerLine)} Rule: ${q.rule} Why: ${q.why}`);
   }
 
   function nextQuestion() {
@@ -324,7 +443,7 @@
     HC.finishRound(state, t);
     state.days = [...new Set([...(state.days || []), t])].filter(d => d > t - 60);
     persist();
-    lastResult = { qs: round.qs, results: round.results, firstToday, streak: state.streak };
+    lastResult = { qs: round.qs, results: round.results, firstToday, streak: state.streak, kind: round.kind };
     round = null;
     renderResults(true);
     renderHeader();
@@ -341,7 +460,7 @@
     const missedTopics = [...new Set(qs.filter((q, i) => !results[i]).map(q => TOPIC[q.topic].name))];
     view.innerHTML = `
       <div class="results">
-        <span class="tl-label">Round complete</span>
+        <span class="tl-label">${lastResult.kind === 'focus' ? 'Focus round complete' : 'Round complete'}</span>
         <h1 class="view__title" id="today-title" tabindex="-1" data-focus>${msg}</h1>
         <div class="results__ring" role="img" aria-label="${score} of ${qs.length} correct">
           <svg viewBox="0 0 148 148" aria-hidden="true"><circle class="results__ring-bg" cx="74" cy="74" r="62"/><circle class="results__ring-fg" cx="74" cy="74" r="62" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
@@ -397,12 +516,13 @@
             <span class="topic__pct">${pct}%</span>
             <div class="topic__bar tl-progress" role="progressbar" aria-label="${esc(t.name)} mastery" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span class="tl-progress__bar" data-w="${pct}"></span></div>
             <span class="topic__meta">${s.learned} of ${s.total} learned · ${s.seen ? `${s.total - s.seen} not tried yet` : 'Not tried yet'}${s.accuracy !== null ? ` · ${Math.round(s.accuracy * 100)}% right` : ''}</span>
+            <button class="tl-btn tl-btn--quiet topic__practice" type="button" data-focus-start="${t.id}">Practice<span class="sr-only"> ${esc(t.name)}</span></button>
           </li>`;
         }).join('')}
       </ul>
       <section class="tl-callout tl-callout--tip" aria-labelledby="how-title">
         <span class="tl-callout__title" id="how-title">How review works</span>
-        <p>Miss a question and it comes back tomorrow. Get it right and the wait grows: 2 days, then 4, 7 and 14. A topic counts as learned once you’ve got its questions right twice in a row.</p>
+        <p>Miss a question and it comes back tomorrow. Get it right and the wait grows: 2 days, then 4, 7 and 14. A question counts as learned once you’ve got it right twice in a row. Tap Practice on any topic for a focus round on it.</p>
       </section>`;
     view.querySelectorAll('[data-w]').forEach(b => { b.style.width = `${Math.max(b.dataset.w, 0)}%`; });
     view.querySelector('.tl-callout').style.marginTop = 'var(--tl-space-5)';
@@ -447,7 +567,7 @@
     const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     view.innerHTML = `
       <div class="about">
-        <span class="tl-label">Hot &amp; Cold · Version 1.0</span>
+        <span class="tl-label">Hot &amp; Cold · Version 2.0</span>
         <h1 class="view__title" id="about-title" tabindex="-1" data-focus>About this coach</h1>
         <p class="tl-lead">A 3-minute practice round before each shift, for your first 2 weeks in a restaurant kitchen and beyond. It covers the temperature and time rules that matter most on the line.</p>
         ${localNote}
@@ -461,6 +581,10 @@
           <li><strong>Computer:</strong> in Chrome or Edge, click the install icon in the address bar.</li>
         </ul>`}
         ${deferredInstall ? `<p><button class="tl-btn tl-btn--primary" type="button" data-install>${HC.icon.download}Install the app</button></p>` : ''}
+        <h2 id="glossary">Kitchen words</h2>
+        <dl class="glossary">
+          ${HC.GLOSSARY.map(g => `<div class="glossary__row"><dt>${esc(g.term)}</dt><dd>${esc(g.def)}</dd></div>`).join('')}
+        </dl>
         <h2>Where the rules come from</h2>
         <p>Every number comes from the U.S. FDA Food Code 2022, and each answer shows its section. This is a practice tool, not legal advice or a certification course.</p>
         <h2>Your data</h2>
@@ -474,7 +598,15 @@
   document.addEventListener('click', async e => {
     const t = e.target.closest('button, a');
     if (!t) return;
-    if (t.matches('[data-start]')) startRound(t.dataset.start === 'extra');
+    if (t.matches('[data-start]')) startRound(t.dataset.start);
+    else if (t.matches('[data-focus-start]')) startRound('focus', t.dataset.focusStart.split(','));
+    else if (t.matches('.term')) {
+      const def = document.getElementById(t.getAttribute('aria-controls'));
+      const open = t.getAttribute('aria-expanded') !== 'true';
+      t.setAttribute('aria-expanded', String(open));
+      if (def) def.hidden = !open;
+    }
+    else if (t.matches('[data-update]')) applyUpdate();
     else if (t.matches('[data-check]')) check();
     else if (t.matches('[data-next]')) nextQuestion();
     else if (t.matches('[data-quit]')) {
@@ -522,20 +654,49 @@
   // Keep the streak honest across midnight if the app stays open.
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { state = HC.load(); renderHeader(); if (!round && !lastResult) route(); } });
 
-  // ---------------------------------------------------------------- offline
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', () => {
-      const hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.register('sw.js').then(reg => {
-        reg.addEventListener('updatefound', () => {
-          const w = reg.installing;
-          w && w.addEventListener('statechange', () => {
-            if (w.state === 'activated' && !hadController && !round) toast('Ready to work offline.');
-          });
-        });
-      }).catch(() => { /* offline support is a bonus; the app still runs */ });
+  // ---------------------------------------------------------------- offline and updates
+  // A new version installs in the background and waits. We show an
+  // "Update ready" bar; tapping it switches to the new version and reloads.
+  let swReg = null;
+  let reloading = false;
+  function showUpdateBar() {
+    if (document.querySelector('.update-bar')) return;
+    const bar = document.createElement('div');
+    bar.className = 'update-bar';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = `<p><strong>Update ready.</strong> ${round ? 'Your answers so far are saved.' : 'A newer version of Hot &amp; Cold is here.'}</p>
+      <button class="tl-btn tl-btn--primary tl-btn--sm" type="button" data-update>Update now</button>`;
+    document.body.append(bar);
+  }
+  function applyUpdate() {
+    const waiting = swReg && swReg.waiting;
+    if (!waiting) { location.reload(); return; }
+    reloading = true;
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+  }
+  function watchForUpdates(reg) {
+    swReg = reg;
+    if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w && w.addEventListener('statechange', () => {
+        if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdateBar();
+        if (w.state === 'activated' && !navigator.serviceWorker.controller && !round) toast('Ready to work offline.');
+      });
     });
   }
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloading) location.reload();
+    });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').then(watchForUpdates)
+        .catch(() => { /* offline support is a bonus; the app still runs */ });
+    });
+    // Check for a new version when the app comes back to the front.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && swReg) swReg.update().catch(() => {}); });
+  }
+  HC.checkForUpdate = () => (swReg ? swReg.update() : Promise.resolve());
 
   route();
 })(window.HC);

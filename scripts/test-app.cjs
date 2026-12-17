@@ -14,7 +14,14 @@
     · PWA (Lighthouse-style): manifest fields and icons, Chrome's own
       installability check, service worker in control, and the app loads
       and plays fully offline after the first visit.
-    · spaced repetition: missed questions come back first.
+    · spaced repetition: missed questions come back first; focus rounds
+      pull from weak topics;
+    · a gallery round of every question type (choice, thermometer, sort,
+      match) at 360px and desktop: no answer hints before checking, the
+      thermometer colored by zone, the zone strip, one reason per card,
+      kitchen words explained on first sight, and the glossary;
+    · updates: a new service worker version shows "Update ready" and
+      switches when tapped.
 
   Usage: node scripts/test-app.cjs [--shots dir]
 */
@@ -33,12 +40,17 @@ const ok = (cond, msg) => { if (cond) { passes++; console.log('  ok   ' + msg); 
 
 // ---------- tiny static server ----------
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.json': 'application/json' };
+let swVersionPatch = '';
 function serve() {
   return new Promise(res => {
     const srv = http.createServer((req, resp) => {
       let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (p.endsWith('/')) p += 'index.html';
       const file = path.join(root, p);
+      if (p === '/sw.js' && swVersionPatch) {
+        resp.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-cache' });
+        return resp.end(fs.readFileSync(file, 'utf8').replace(/const VERSION = '([^']+)'/, `const VERSION = '$1${swVersionPatch}'`));
+      }
       if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { resp.writeHead(404); return resp.end('not found'); }
       resp.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
       fs.createReadStream(file).pipe(resp);
@@ -70,7 +82,7 @@ async function audit(page, label) {
     document.querySelectorAll('button, a.tl-btn, .tab, [role="slider"], .tl-option, .header-streak').forEach(el => {
       if (!visible(el) || el.closest('.sr-only')) return;
       const r = el.getBoundingClientRect();
-      if (r.height < 44 && !el.matches('.tl-btn--sm, .header-streak')) small.push(`${el.textContent.trim().slice(0, 30) || el.getAttribute('aria-label')} (${Math.round(r.height)}px)`);
+      if (r.height < 44 && !el.matches('.tl-btn--sm, .header-streak, .term')) small.push(`${el.textContent.trim().slice(0, 30) || el.getAttribute('aria-label')} (${Math.round(r.height)}px)`);
     });
     return { checked, bad, small, overflow: document.documentElement.scrollWidth - window.innerWidth };
   });
@@ -81,7 +93,7 @@ async function audit(page, label) {
 
 async function shot(page, name) {
   if (!shotsDir) return;
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(/-fb-/.test(name) ? 900 : 250);
   await page.screenshot({ path: path.join(shotsDir, name + '.png'), fullPage: false });
   if (/today|card|progress|about|results/.test(name)) await page.screenshot({ path: path.join(shotsDir, name + '-full.png'), fullPage: true });
 }
@@ -89,9 +101,8 @@ async function shot(page, name) {
 // Which question is on screen? Match prompt (+ context) against the bank.
 async function currentQuestion(page) {
   return page.evaluate(() => {
-    const prompt = document.querySelector('#q-prompt')?.textContent;
-    const ctx = document.querySelector('#q-context')?.textContent || null;
-    return window.HC.QUESTIONS.find(q => q.prompt === prompt && (q.context || null) === ctx);
+    const id = document.querySelector('.qcard')?.dataset.qid;
+    return window.HC.QUESTIONS.find(q => q.id === id);
   });
 }
 
@@ -133,6 +144,13 @@ async function answer(page, q, right, viaKeyboard) {
       await page.click(safe ? '[data-pick="safe"]' : '[data-pick="unsafe"]');
       await page.waitForTimeout(220);
     }
+  } else if (q.type === 'match') {
+    for (let i = 0; i < q.pairs.length; i++) {
+      const v = (i === 0 && !right) ? q.choices.find(c => c !== q.pairs[0].right) : q.pairs[i].right;
+      await page.locator('.match__item').nth(i).click();
+      await page.click(`.match__temp[data-v="${v}"]`);
+    }
+    await page.click('[data-check]');
   }
   await page.waitForSelector('.feedback');
 }
@@ -189,7 +207,7 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
   await shot(page, 'phone-today');
 
   const types = await playRound(page, 'phone', { wrongAt: [1, 4], shots: true });
-  ok(types.thermo && types.sort && types.choice, `phone: round mixes all 3 question types (${Object.keys(types).join(', ')})`);
+  ok(types.thermo && types.sort && Object.keys(types).length >= 3, `phone: round mixes at least 3 question types (${Object.keys(types).join(', ')})`);
   ok((await page.locator('.results__streak').textContent()).includes('1 day streak'), 'phone: streak starts at 1 day');
 
   for (const tab of ['progress', 'card', 'about']) {
@@ -205,7 +223,7 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
   ok(true, 'phone: progress view rendered');
   await page.click('.tab[data-tab="progress"]');
   ok(/Strongest topic/.test(await page.locator('.summary').textContent()), 'phone: progress has a one-sentence text summary');
-  ok(await page.locator('.topic').count() === 7, 'phone: progress shows all 7 topics');
+  ok(await page.locator('.topic').count() === 10, 'phone: progress shows all 10 topics');
 
   // Persistence across reload
   await page.reload();
@@ -227,7 +245,7 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
   ok(await page.locator('#today-title').isVisible(), 'offline: app opens with no network');
   ok(await page.evaluate(() => document.fonts.check('16px Inter') && document.fonts.check('16px Fraunces')), 'offline: brand fonts load from cache');
   await page.goto(base + 'index.html#card');
-  ok(await page.locator('.ref').count() === 5, 'offline: Quick card opens');
+  ok(await page.locator('.ref').count() === await page.evaluate(() => window.HC.REFERENCE.length), 'offline: Quick card opens with every section');
   await page.goto(base + '#today');
   await page.click('.tab[data-tab="today"]');
   await playRound(page, 'offline', { wrongAt: [0] });
@@ -289,6 +307,138 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
   await page.keyboard.press('Escape');
   ok(!(await page.locator('#reset-dialog').evaluate(d => d.open)), 'about: Escape closes the dialog');
 
+  // ===================== Gallery: every question type, phone and desktop =====================
+  // A fixed round with one of each type (plus a second thermometer and sort),
+  // so every type is checked and photographed at both sizes.
+  const GALLERY = ['danger-1', 'cold-5', 'hot-3', 'cook-11', 'cool-5', 'danger-2'];
+  for (const [label, opts] of [['gallery-phone', { ...devices['Pixel 5'], viewport: { width: 360, height: 760 } }], ['gallery-desktop', { viewport: { width: 1280, height: 860 } }]]) {
+    console.log(`\nEvery question type: ${label}`);
+    const ctx = await browser.newContext(opts);
+    ctx.on('request', r => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) external.push(r.url()); });
+    page = await ctx.newPage();
+    const errs = [];
+    page.on('pageerror', e => errs.push(e.message));
+    await page.goto(base + '#today');
+    await page.evaluate(ids => { window.HC.pickRound = () => ids.map(id => window.HC.QUESTIONS.find(q => q.id === id)); }, GALLERY);
+    await page.click('[data-start]');
+    const plan = { 'danger-1': true, 'cold-5': false, 'hot-3': false, 'cook-11': false, 'cool-5': true, 'danger-2': true };
+    for (const id of GALLERY) {
+      await page.waitForSelector('#q-prompt');
+      const q = await currentQuestion(page);
+      ok(q && q.id === id, `${label}: ${id} on screen (${q && q.type})`);
+      if (id === 'danger-1') {
+        // Kitchen words: TCS explained the first time it appears.
+        const term = page.locator('.qcard .term[data-term="tcs"]');
+        ok(await term.count() === 1 && await term.getAttribute('aria-expanded') === 'true', `${label}: “TCS” is marked as a term and open on first sight`);
+        ok(/New term/.test(await page.locator('#def-tcs').textContent()) && await page.locator('#def-tcs').isVisible(), `${label}: its definition shows as a new term`);
+        await term.click();
+        ok(await page.locator('#def-tcs').isHidden() && await term.getAttribute('aria-expanded') === 'false', `${label}: tapping the term hides the definition`);
+        await term.click();
+        ok(!/fastest/.test(q.prompt) && /multiply/.test(q.prompt), `${label}: danger zone question says “multiply”, not “fastest”`);
+      }
+      if (q.type === 'thermo') {
+        const help = await page.locator('[data-view="today"]').textContent();
+        ok(!/counts|Any temperature from/.test(help), `${label}: ${id} gives no acceptable range before answering`);
+        const slider = page.locator('[role="slider"]');
+        await slider.focus();
+        await page.keyboard.press('Home');
+        await page.waitForTimeout(400);
+        ok(await page.locator('.thermo').evaluate(t => t.classList.contains('zone-cold')), `${label}: liquid is cold-colored at 30°F`);
+        const fill = await page.locator('.thermo__mercury').evaluate(e => getComputedStyle(e).fill);
+        for (let k = 0; k < 8; k++) await page.keyboard.press('ArrowUp');
+        ok(await page.locator('.thermo').evaluate(t => t.classList.contains('zone-cold')) && /38°F/.test(await page.locator('.readout__f').textContent()), `${label}: still cold-colored at 38°F`);
+        await page.keyboard.press('PageUp'); await page.keyboard.press('PageUp');
+        await page.waitForTimeout(400);
+        const fill2 = await page.locator('.thermo__mercury').evaluate(e => getComputedStyle(e).fill);
+        ok(await page.locator('.thermo').evaluate(t => t.classList.contains('zone-danger')) && fill2 !== fill, `${label}: danger zone color at 58°F`);
+        await page.keyboard.press('End');
+        await page.waitForTimeout(400);
+        const fill3 = await page.locator('.thermo__mercury').evaluate(e => getComputedStyle(e).fill);
+        ok(await page.locator('.thermo').evaluate(t => t.classList.contains('zone-hot')) && fill3 !== fill2 && fill3 !== fill, `${label}: hot color at 180°F`);
+      }
+      await shot(page, `${label}-q-${q.type}${q.type === 'thermo' && id !== 'cold-5' ? '-2' : ''}`);
+      if (q.type === 'match') {
+        ok(await page.locator('[data-check]').isDisabled(), `${label}: Check matches waits until every food is matched`);
+        await audit(page, `${label} match question`);
+        // Keyboard: Enter on a food, then on a temperature.
+        await page.locator('.match__item').nth(0).focus();
+        await page.keyboard.press('Enter');
+        ok(await page.locator('.match__item').nth(0).getAttribute('aria-pressed') === 'true', `${label}: match items are toggle buttons (aria-pressed)`);
+      } else if (q.type === 'thermo') await audit(page, `${label} thermo question`);
+      await answer(page, q, plan[id]);
+      const title = await page.locator('#fb-title').textContent();
+      ok(title === (plan[id] ? 'Correct' : 'Not quite'), `${label}: ${id} → "${title}"`);
+      const fbText = await page.locator('.feedback').textContent();
+      if (q.type === 'thermo') {
+        ok(await page.locator('.feedback .zstrip').count() === 1, `${label}: ${id} feedback has the zone strip`);
+        if (q.range) ok(new RegExp(`Any temperature from ${q.range[0]}°F to ${q.range[1]}°F counts`).test(fbText), `${label}: ${id} shows the acceptable range in feedback`);
+        // Whole strip and the feedback title fit on screen together, above the Next bar.
+        await page.waitForTimeout(700);
+        const fit = await page.evaluate(() => {
+          const t = document.querySelector('#fb-title').getBoundingClientRect(), z = document.querySelector('.zstrip').getBoundingClientRect();
+          const bar = document.querySelector('.action-bar'); const limit = bar ? bar.getBoundingClientRect().top : innerHeight;
+          return t.top >= 0 && z.bottom <= limit + 1;
+        });
+        ok(fit, `${label}: ${id} feedback title and zone strip both in view after Check`);
+      }
+      if (q.type === 'sort') {
+        const n = await page.locator('.feedback .reasons li').count();
+        ok(n === q.items.length, `${label}: ${id} gives a reason for each of ${q.items.length} cards`);
+        ok(await page.locator('.feedback .reasons li.is-wrong').count() === (plan[id] ? 0 : 1), `${label}: ${id} marks the missed card “Not quite”`);
+      }
+      if (q.type === 'match') {
+        ok(await page.locator('.feedback .reasons li').count() === q.pairs.length, `${label}: ${id} explains each match`);
+        ok(await page.locator('.match__item.is-wrong .match__mark').textContent().then(t => /^Not quite: \d+°F$/.test(t)), `${label}: missed match shows the right temperature`);
+      }
+      await shot(page, `${label}-fb-${q.type}-${plan[id] ? 'right' : 'wrong'}${q.type === 'thermo' && id !== 'cold-5' ? '-2' : ''}`);
+      await audit(page, `${label} ${id} feedback`);
+      await page.click('[data-next]');
+    }
+    await page.waitForSelector('.results');
+    await shot(page, `${label}-results`);
+    ok(/Round complete/.test(await page.locator('.results').textContent()), `${label}: round finished`);
+    // Focus round: the missed topics show on Today with a Practice button.
+    await page.click('[data-home]');
+    await page.waitForSelector('#today-title');
+    ok(await page.locator('.focus-card').count() === 1, `${label}: Today offers a focus round on weak topics`);
+    const topics = (await page.locator('.focus-card [data-focus-start]').getAttribute('data-focus-start')).split(',');
+    ok(topics.every(t => ['cold', 'hot', 'cook'].includes(t)), `${label}: focus topics are the missed ones (${topics.join(', ')})`);
+    await audit(page, `${label} today with focus card`);
+    await shot(page, `${label}-today-focus`);
+    await page.click('.focus-card [data-focus-start]');
+    await page.waitForSelector('#q-prompt');
+    ok(/Focus round/.test(await page.locator('.qcard__tags').textContent()), `${label}: focus round is labelled`);
+    const fq = await currentQuestion(page);
+    ok(fq && topics.includes(fq.topic), `${label}: focus round asks about a weak topic (${fq && fq.id})`);
+    await page.click('[data-quit]');
+    // Progress rows each have a Practice button.
+    await page.click('.tab[data-tab="progress"]');
+    await page.waitForSelector('[data-view="progress"]:not([hidden]) .topic__practice');
+    ok(await page.locator('.topic__practice').count() === 10, `${label}: every topic row has a Practice button`);
+    // Glossary on About.
+    await page.click('.tab[data-tab="about"]');
+    await page.waitForSelector('[data-view="about"]:not([hidden]) .glossary');
+    const gl = await page.evaluate(() => [document.querySelectorAll('.glossary__row').length, window.HC.GLOSSARY.length, document.querySelector('.glossary').textContent]);
+    ok(gl[0] === gl[1] && /TCS/.test(gl[2]), `${label}: About has a glossary of ${gl[1]} kitchen words, TCS included`);
+    await page.locator('#glossary').scrollIntoViewIfNeeded();
+    if (shotsDir) { await page.waitForTimeout(250); await page.screenshot({ path: path.join(shotsDir, `${label}-glossary.png`) }); }
+    ok(!errs.length, `${label}: no script errors${errs.length ? ' → ' + errs.join(' | ') : ''}`);
+    await ctx.close();
+  }
+  // A term already seen shows closed next time.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } });
+    page = await ctx.newPage();
+    await page.goto(base + '#today');
+    await page.evaluate(() => { window.HC.pickRound = () => ['danger-1', 'danger-4'].map(id => window.HC.QUESTIONS.find(q => q.id === id)); });
+    await page.click('[data-start]');
+    await page.waitForSelector('#q-prompt');
+    await answer(page, await currentQuestion(page), true); await page.click('[data-next]');
+    await page.waitForSelector('#q-prompt');
+    ok(await page.locator('#def-tcs').count() === 0 || await page.locator('#def-tcs').isHidden(), 'kitchen words: a term seen once stays closed next time');
+    await ctx.close();
+  }
+
   // ===================== Reduced motion =====================
   console.log('\nReduced motion');
   const rm = await browser.newContext({ viewport: { width: 390, height: 800 }, reducedMotion: 'reduce' });
@@ -343,6 +493,25 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
   const resp = await page.goto(base + m.start_url.replace('./', ''));
   ok(resp && resp.status() === 200 && await page.locator('#today-title').isVisible(), 'start_url answers 200 offline');
   await pwa.setOffline(false);
+  await page.goto(base + '#today');
+  await page.waitForSelector('#today-title');
+
+  // "Update ready": publish a new service worker version and check the prompt.
+  console.log('\nUpdate ready prompt');
+  ok(await page.locator('.update-bar').count() === 0, 'no update bar when nothing is new');
+  swVersionPatch = '-test';
+  await page.evaluate(() => window.HC.checkForUpdate());
+  await page.waitForSelector('.update-bar', { timeout: 10000 }).catch(() => {});
+  ok(await page.locator('.update-bar').count() === 1, 'a new version shows the “Update ready” bar');
+  ok(/Update ready/.test(await page.locator('.update-bar').textContent()) && await page.locator('.update-bar [data-update]').isVisible(), 'the bar says “Update ready” with an Update now button');
+  await audit(page, 'update bar');
+  if (shotsDir) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(shotsDir, 'update-ready.png') }); }
+  await Promise.all([page.waitForEvent('load', { timeout: 10000 }).catch(() => null), page.click('[data-update]')]);
+  await page.waitForSelector('#today-title');
+  const keys = await page.evaluate(() => caches.keys());
+  ok(keys.some(k => k.endsWith('-test')) && keys.length === 1, `Update now switches to the new version and clears the old cache (${keys.join(', ')})`);
+  ok(await page.locator('.update-bar').count() === 0, 'after updating, the bar is gone');
+  swVersionPatch = '';
 
   // ===================== Privacy =====================
   console.log('\nPrivacy');
@@ -376,7 +545,9 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
     const st = H.emptyState(); let day = 100;
     for (let k = 0; k < 8; k++, day++) {
       const r = H.pickRound(H.QUESTIONS, st, day);
-      if (new Set(r.map(q => q.id)).size !== 6 || !r.some(q => q.type === 'thermo') || !r.some(q => q.type === 'sort')) simBad++;
+      // Variety is a soft goal: a round made only of yesterday's misses keeps them all.
+      const allMisses = r.every(q => st.cards[q.id] && st.cards[q.id].box === 0 && st.cards[q.id].misses > 0);
+      if (new Set(r.map(q => q.id)).size !== 6 || (!allMisses && (!r.some(q => q.type === 'thermo') || !r.some(q => q.type === 'sort')))) simBad++;
       if (k === 0 && new Set(r.map(q => q.topic)).size !== 6) simBad++;
       const missed = r.filter(() => Math.random() < 0.3);
       r.forEach(q => H.grade(st, q.id, !missed.includes(q), day));
@@ -388,6 +559,19 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
   const ids = H.QUESTIONS.map(q => q.id);
   ok(new Set(ids).size === ids.length, `question ids are unique (${ids.length} questions)`);
   ok(H.QUESTIONS.every(q => q.rule && q.why && q.ref), 'every question has a rule, a why and a Food Code section');
+  ok(H.QUESTIONS.filter(q => q.type === 'sort').every(q => q.items.every(it => it.why)), 'every sort card has its own reason');
+  ok(H.QUESTIONS.filter(q => q.type === 'match').every(q => q.pairs.every(p => p.why && q.choices.includes(p.right))), 'every match pair has a reason and its answer among the choices');
+  ok(H.QUESTIONS.filter(q => q.type === 'thermo').every(q => !q.hint || !/\d+°?F? to \d+/.test(q.hint)), 'no thermometer hint gives away a range');
+  ok(new Set(H.QUESTIONS.map(q => q.topic)).size === 10 && H.TOPICS.every(t => H.QUESTIONS.filter(q => q.topic === t.id).length >= 5), 'all 10 topics have at least 5 questions');
+  // Weak topics and focus rounds.
+  const w = H.emptyState();
+  ['cool', 'date'].forEach(t => H.QUESTIONS.filter(q => q.topic === t).slice(0, 2).forEach(q => H.grade(w, q.id, false, d)));
+  H.QUESTIONS.filter(q => q.topic === 'cold').forEach(q => H.grade(w, q.id, true, d));
+  const weak = H.weakTopics(H.QUESTIONS, w, H.TOPICS);
+  ok(weak.includes('cool') && weak.includes('date') && !weak.includes('cold'), `weak topics are the missed ones (${weak.join(', ')})`);
+  const focus = H.pickFocus(H.QUESTIONS, w, ['cool', 'date'], d + 1, 6);
+  ok(focus.length === 6 && focus.every(q => ['cool', 'date'].includes(q.topic)) && new Set(focus.map(q => q.id)).size === 6, 'a focus round has 6 questions from those topics');
+  ok(focus.slice(0, 4).every(q => w.cards[q.id] && w.cards[q.id].misses > 0), 'a focus round starts with the missed questions');
 
   await browser.close();
   srv.close();

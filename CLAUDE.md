@@ -78,4 +78,6 @@ Project notes that sit on top of the standing rules above.
 - **Blue exception:** the client asked for a cool blue for cold. It's a muted steel blue, used only for cold things and always paired with a word or number.
 - **App components** (tab bar, thermometer, sort game, feedback) live in `app.css`, not `components.css`, until they're promoted to the kit.
 - **Content:** every rule number must match the FDA Food Code 2022 and be listed in `CONTENT.md` with its section.
+- **iOS launch screens** are made by `npm run splash` from `icons/icon-source.svg` and the tokens. Run it again when the icon or brand colors change.
+- **Updates:** the service worker waits for the learner to tap Update now. Bump `VERSION` in `sw.js` for every release or the bar never appears.
 - **Before finishing:** run `node scripts/check.cjs index.html brand-additions.html` and `node scripts/test-app.cjs`, and bump `VERSION` in `sw.js` when app files change.

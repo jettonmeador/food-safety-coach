@@ -1,10 +1,10 @@
 # Content check list: every number and its Food Code section
 
-**Source:** U.S. FDA *Food Code 2022*, official PDF from <https://www.fda.gov/food/fda-food-code/food-code-2022> (downloaded December 17, 2026, file `media/164194`). Chapter 3, the definitions in 1-201.10(B), and the public health reasons in Annex 3.
+**Source:** U.S. FDA *Food Code 2022*, official PDF from <https://www.fda.gov/food/fda-food-code/food-code-2022> (downloaded December 17, 2026, file `media/164194`). Chapter 3, the definitions in 1-201.10(B), the public health reasons in Annex 3, and the cooling guidance in Annex 5.
 
 ## Status: verified against the Food Code 2022 text
 
-Every number below was checked line by line against the official PDF. All the temperatures and times in the app matched. Two **section labels** were wrong in the first build and are now fixed:
+Every number below was checked line by line against the official PDF, including the milestone 2 rows (22 to 33). All the temperatures and times in the app matched. Two **section labels** were wrong in the first build and are now fixed:
 
 - The 2-hour reheating limit is **3-403.11(D)**, not (E). (E) covers leftover roasts.
 - Microwave thawing is **3-501.13(C)(2)**, part of "thawing as part of a cooking process". (D) is about ready-to-eat food for one customer's order.
@@ -14,7 +14,7 @@ Where the app shows °C, it uses the Celsius value printed in the Food Code (for
 | # | Rule in the app | Number(s) | Food Code 2022 | What the code says (short quote) | Checked |
 |---|---|---|---|---|---|
 | 1 | Cold holding | 41°F (5°C) or below | 3-501.16(A)(2) | "At 5°C (41°F) or less." | ✅ |
-| 2 | Hot holding | 135°F (57°C) or above | 3-501.16(A)(1) | "At 57°C (135°F) or above" (roasts cooked under 3-401.11(B) may be held at 130°F; not taught) | ✅ |
+| 2 | Hot holding | 135°F (57°C) or above | 3-501.16(A)(1) | "At 57°C (135°F) or above" (roasts cooked under 3-401.11(B) may be held at 130°F: see row 23) | ✅ |
 | 3 | Danger zone | 41°F to 135°F (5°C to 57°C) | Annex 3, notes on 3-501.16; limits from 3-501.16(A) | "the temperature 'Danger Zone' of 5°C to 57°C (41°F to 135°F)" | ✅ |
 | 4 | Fish, intact meat (steaks, chops, pork, commercially raised game); raw eggs broken for a single order served right away | 145°F (63°C) for 15 seconds | 3-401.11(A)(1) | "63°C (145°F) or above for 15 seconds for: (a) Raw EGGS that are broken and prepared in response to a CONSUMER'S order and for immediate service … (b) … FISH and INTACT MEAT" | ✅ |
 | 5 | Ground (comminuted) fish and game, non-intact meat (ground, injected, tenderized), ratites, raw eggs not for immediate service | 155°F (68°C) for 17 seconds | 3-401.11(A)(2) | "68°C (155°F) for 17 seconds … for RATITES, and nonINTACT MEATS; … if they are COMMINUTED: FISH … and raw EGGS that are not prepared as specified under (A)(1)(a)". The code also allows 145°F/3 min, 150°F/1 min, 158°F/<1 s; the app teaches only 155°F/17 s | ✅ |
@@ -34,17 +34,37 @@ Where the app shows °C, it uses the Celsius value printed in the Food Code (for
 | 19 | Thaw as part of cooking | (no numbers) | 3-501.13(C)(1) | "As part of a cooking process if the FOOD that is frozen is: (1) Cooked as specified under 3-401.11(A) or (B) …" | ✅ |
 | 20 | Thaw in a microwave, then cook right away | (no numbers) | **3-501.13(C)(2)** (fixed from (D)) | "Thawed in a microwave oven and immediately transferred to conventional cooking EQUIPMENT, with no interruption in the process" | ✅ |
 | 21 | TCS food examples: meat, fish, poultry, eggs, dairy, cooked rice, cut melons, cut tomatoes, cut leafy greens | (no numbers) | 1-201.10(B), "Time/temperature control for safety food" | Includes "An animal FOOD that is raw or heat-treated; a plant FOOD that is heat-treated or consists of raw seed sprouts, cut melons, cut leafy greens, cut tomatoes" | ✅ |
+| 22 | Whole meat roasts (beef, corned beef, lamb, pork, ham): time at temperature | 130°F (54°C) for 112 minutes … 145°F (63°C) for 4 minutes; the app uses 130°F/112 min, 135°F/36 min and 145°F/4 min | 3-401.11(B)(1) | Chart: "54.4 (130) 112 … 57.2 (135) 36 … 62.8 (145) 4", footnote "Holding time may include postoven heat rise." | ✅ |
+| 23 | Hot holding a chart-cooked roast | 130°F (54°C) or above | 3-501.16(A)(1) | "except that roasts cooked to a temperature and for a time specified in ¶ 3-401.11(B) or reheated as specified in ¶ 3-403.11(E) may be held at a temperature of 54°C (130°F) or above" | ✅ |
+| 24 | Reheating leftover unsliced roast | the roast chart and oven settings again | 3-403.11(E) | "Remaining unsliced portions of MEAT roasts that are cooked as specified under ¶ 3-401.11(B) may be reheated for hot holding using the oven parameters and minimum time and temperature conditions specified under ¶ 3-401.11(B)." | ✅ |
+| 25 | Date marking food made in-house | ready-to-eat TCS food kept over 24 hours; 7 days at 41°F (5°C) or less; day of prep is Day 1 | 3-501.17(A) | "held … for more than 24 hours shall be clearly marked … when held at a temperature of 5ºC (41ºF) or less for a maximum of 7 days. The day of preparation shall be counted as Day 1." | ✅ |
+| 26 | Date marking an opened factory package | the day it's opened is Day 1 | 3-501.17(B)(1) | "The day the original container is opened in the FOOD ESTABLISHMENT shall be counted as Day 1" | ✅ |
+| 27 | Combining dated foods | keep the earliest date | 3-501.17(C) | "shall retain the date marking of the earliest- prepared or first-prepared ingredient" | ✅ |
+| 28 | Throw out date-marked food | past the 7 days, or no date | 3-501.18(A)(1)–(2) | "shall be discarded if it: (1) Exceeds the temperature and time combination … (2) Is in a container or PACKAGE that does not bear a date or day" | ✅ |
+| 29 | Time as a public health control, 4-hour option: starting temperature | 41°F (5°C) or less, or 135°F (57°C) or more | 3-501.19(B)(1) | "initial temperature of 5°C (41ºF) or less when removed from cold holding … or 57°C (135°F) or greater when removed from hot holding" | ✅ |
+| 30 | 4-hour option: mark and finish | mark the time 4 hours out; cook and serve, serve, or throw out within 4 hours; unmarked = throw out | 3-501.19(B)(3)–(5) | "marked … to indicate the time that is 4 hours past the point in time when the FOOD is removed from temperature control … cooked and served, served at any temperature if READY-TO-EAT, or discarded, within 4 hours … FOOD in unmarked containers … shall be discarded" | ✅ |
+| 31 | 6-hour option for cold food | starts at 41°F (5°C) or less, may not go above 70°F (21°C), done within 6 hours | 3-501.19(C)(1), (C)(4) | "initial temperature of 5ºC (41ºF) or less … the FOOD temperature may not exceed 21ºC (70ºF) within a maximum time period of 6 hours"; "Discarded if the temperature of the food exceeds 21°C (70°F)" | ✅ |
+| 32 | When cooling misses a deadline | reheat to 165°F for 15 seconds and start again if above 70°F and 2 hours or less in, or above 41°F and 6 hours or less in; otherwise throw it out | **Annex 5** (FDA inspection guidance, not code text) | "Cooked hot food may be reheated to 165 ºF for 15 seconds and the cooling process started again using a different cooling method if the food is: Above 70 ºF and two hours or less into the cooling process; and Above 41 ºF and six hours or less into the cooling process. Cooked hot food should be discarded immediately if the food is: Above 70 ºF and more than two hours … or Above 41 ºF and more than six hours into the cooling process." The app labels these 2 questions "Annex 5 (guidance, not code text)". | ✅ |
+| 33 | Baked potatoes and other cooked plant food are TCS and need 135°F hot holding (question hot-5) | 135°F (57°C) | 3-501.16(A)(1); 1-201.10(B) | TCS includes "a plant FOOD that is heat-treated" | ✅ |
 
-### "Why" sentences resting on background science
+## Milestone 2 changes
+
+- **Danger zone wording.** The first build said the danger zone is "where bacteria grow fastest". Annex 3 puts the fastest growth at 70°F to 125°F, a band inside the danger zone. The question now reads "where bacteria can multiply if TCS food stays there too long", which matches Annex 3's "Bacterial growth and/or toxin production can occur if TCS food remains in the temperature 'Danger Zone' … too long." The 70°F to 125°F range is now a wrong option, since it's a believable mix-up.
+- **Wrong answers** were rewritten as mistakes real cooks make (thawing on a sheet pan overnight, cooling a full stockpot in the walk-in, reading the temperature at the edge of the pan), not silly ones.
+- **Every sort card and every match pair has its own one-line reason**, each checked against the rows above.
+- **Kitchen words** (About tab and first-time pop-ins): TCS food from 1-201.10(B); ready-to-eat food from 1-201.10(B) "READY-TO-EAT FOOD"; time as a public health control from 3-501.19; the rest are plain-language explanations of terms used in the rows above.
+
+
+## "Why" sentences resting on background science
 
 - "Bacteria grow best between about 125°F and 70°F" (cooling): Annex 3, notes on 3-501.14: "A longer time near ideal bacterial incubation temperatures, 21°C to 52°C (70°F to 125°F), is to be avoided." ✅
 - "Cooking kills most bacteria but not their spores" (hot holding, cooked rice): Annex 3: "C. perfringens spores will survive cooking and hot holding." ✅
 - "Grinding mixes surface bacteria through the meat" (ground beef needs 155°F, steak 145°F): consistent with Annex 3's notes on 3-401.11 about surface contamination of intact cuts. ✅
 
-### Left out on purpose in milestone 1
+## Still left out on purpose
 
-- Whole-muscle roasts and their time/temperature table (3-401.11(B)), and the 130°F hot-holding allowance for them.
-- Time as a public health control (3-501.19).
-- Date marking (3-501.17).
+- The full roast table rows and oven settings by roast weight and oven type (3-401.11(B)(1)–(2)). The app teaches the 130°F, 135°F and 145°F rows.
+- The other ground-meat options in 3-401.11(A)(2) (145°F/3 min, 150°F/1 min, 158°F/<1 s).
+- The 4-hour option's special case for cut fruit and vegetables or opened sealed food that starts at up to 70°F (3-501.19(B)(2)), and the extra limits for highly susceptible populations (3-501.19(D)).
+- Date-marking exceptions (3-501.17(E)–(G)) such as deli salads made in a plant and hard cheeses.
 - The thawing time limits in 3-501.13(B)(3)–(4), and reduced-oxygen-packaged fish (3-501.13(E)).
-- What to do when cooling misses a deadline. Many state codes and courses teach "reheat to 165°F and start again, or throw it out", but I'd add it only with the exact local or Food Code wording.
