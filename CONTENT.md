@@ -1,54 +1,50 @@
 # Content check list: every number and its Food Code section
 
-**Source:** U.S. FDA *Food Code 2022* (published January 2023), Chapter 3, plus the definition of TCS food in 1-201.10.
-Official text: <https://www.fda.gov/food/fda-food-code/food-code-2022>
+**Source:** U.S. FDA *Food Code 2022*, official PDF from <https://www.fda.gov/food/fda-food-code/food-code-2022> (downloaded December 17, 2026, file `media/164194`). Chapter 3, the definitions in 1-201.10(B), and the public health reasons in Annex 3.
 
-## Status: please verify against the Food Code text
+## Status: verified against the Food Code 2022 text
 
-fda.gov couldn't be reached from the build environment (this session's network blocked it), so I couldn't check these against the official text. Each number below comes from my knowledge of the Food Code 2022. I'm confident in all of them, but please tick each one off against the PDF before this goes to new hires. The section numbers are given so each check takes a few seconds.
+Every number below was checked line by line against the official PDF. All the temperatures and times in the app matched. Two **section labels** were wrong in the first build and are now fixed:
 
-Where the app says "°C", it uses the Celsius value printed in the Food Code (for example 57°C for 135°F, not the arithmetic 57.2°C).
+- The 2-hour reheating limit is **3-403.11(D)**, not (E). (E) covers leftover roasts.
+- Microwave thawing is **3-501.13(C)(2)**, part of "thawing as part of a cooking process". (D) is about ready-to-eat food for one customer's order.
 
-| # | Rule in the app | Number(s) | Food Code 2022 section | Checked |
-|---|---|---|---|---|
-| 1 | Cold holding | 41°F (5°C) or below | 3-501.16(A)(2) | ☐ |
-| 2 | Hot holding | 135°F (57°C) or above | 3-501.16(A)(1) | ☐ |
-| 3 | Danger zone | between 41°F and 135°F (5°C to 57°C) | Derived from 3-501.16(A). The Food Code doesn't use the phrase "danger zone"; it's the common training name for the range between the two holding limits. (USDA consumer advice uses 40°F to 140°F; the app follows the Food Code.) | ☐ |
-| 4 | Fish, meat (incl. commercially raised game), pork; raw eggs broken for a single order served right away | 145°F (63°C) for 15 seconds | 3-401.11(A)(1) | ☐ |
-| 5 | Ground (comminuted) meat or fish, injected meat, mechanically tenderized meat, ratites, raw eggs not for immediate service | 155°F (68°C) for 17 seconds | 3-401.11(A)(2) (the code also allows the time/temperature table: 145°F 3 min, 150°F 1 min, 158°F <1 s; the app teaches only 155°F/17 s) | ☐ |
-| 6 | Poultry, baluts, wild game animals, stuffed fish/meat/pasta/poultry/ratites, stuffing containing fish/meat/poultry/ratites | 165°F (74°C) for <1 second (instantaneous) | 3-401.11(A)(3) | ☐ |
-| 7 | Raw animal food cooked in a microwave | 165°F (74°C); rotated or stirred, covered, then stands covered 2 minutes | 3-401.12 | ☐ |
-| 8 | Fruits and vegetables cooked for hot holding | 135°F (57°C) | 3-401.13 | ☐ |
-| 9 | Cooling, stage 1 | 135°F to 70°F (57°C to 21°C) within 2 hours | 3-501.14(A)(1) | ☐ |
-| 10 | Cooling, stage 2 | to 41°F (5°C) or less within a total of 6 hours | 3-501.14(A)(2) | ☐ |
-| 11 | Food made from room-temperature ingredients (e.g. canned tuna) | to 41°F (5°C) within 4 hours | 3-501.14(B) | ☐ |
-| 12 | Cooling methods: shallow pans, smaller portions, ice-water bath, rapid-cooling equipment, ice as an ingredient | (no numbers) | 3-501.15 | ☐ |
-| 13 | Reheating cooked-and-cooled food for hot holding | 165°F (74°C) for 15 seconds | 3-403.11(A) | ☐ |
-| 14 | Reheating in a microwave for hot holding | 165°F (74°C); rotated or stirred, covered, stand 2 minutes | 3-403.11(B) | ☐ |
-| 15 | Commercially processed ready-to-eat food from a hermetically sealed container or intact package, reheated for hot holding | 135°F (57°C) | 3-403.11(C) | ☐ |
-| 16 | Reheating time limit | from 41°F to the required temperature within 2 hours | 3-403.11(E) | ☐ |
-| 17 | Thaw under refrigeration | food stays at 41°F (5°C) or less | 3-501.13(A) | ☐ |
-| 18 | Thaw under running water | fully submerged, water at 70°F (21°C) or below, enough flow to float off loose particles | 3-501.13(B)(1)–(2) | ☐ |
-| 19 | Thaw as part of cooking | (no numbers) | 3-501.13(C) | ☐ |
-| 20 | Thaw in a microwave | then immediately transferred to cooking with no interruption | 3-501.13(D) | ☐ |
-| 21 | TCS food examples (cooked rice, cut melons, cut tomatoes, cut leafy greens, meat, eggs, dairy) | (no numbers) | 1-201.10(B), "Time/temperature control for safety food" | ☐ |
+Where the app shows °C, it uses the Celsius value printed in the Food Code (for example 57°C for 135°F, not the arithmetic 57.2°C). Local health codes can differ: the app says so on Today, the Quick card and About.
 
-### "Why" sentences that rest on background science
+| # | Rule in the app | Number(s) | Food Code 2022 | What the code says (short quote) | Checked |
+|---|---|---|---|---|---|
+| 1 | Cold holding | 41°F (5°C) or below | 3-501.16(A)(2) | "At 5°C (41°F) or less." | ✅ |
+| 2 | Hot holding | 135°F (57°C) or above | 3-501.16(A)(1) | "At 57°C (135°F) or above" (roasts cooked under 3-401.11(B) may be held at 130°F; not taught) | ✅ |
+| 3 | Danger zone | 41°F to 135°F (5°C to 57°C) | Annex 3, notes on 3-501.16; limits from 3-501.16(A) | "the temperature 'Danger Zone' of 5°C to 57°C (41°F to 135°F)" | ✅ |
+| 4 | Fish, intact meat (steaks, chops, pork, commercially raised game); raw eggs broken for a single order served right away | 145°F (63°C) for 15 seconds | 3-401.11(A)(1) | "63°C (145°F) or above for 15 seconds for: (a) Raw EGGS that are broken and prepared in response to a CONSUMER'S order and for immediate service … (b) … FISH and INTACT MEAT" | ✅ |
+| 5 | Ground (comminuted) fish and game, non-intact meat (ground, injected, tenderized), ratites, raw eggs not for immediate service | 155°F (68°C) for 17 seconds | 3-401.11(A)(2) | "68°C (155°F) for 17 seconds … for RATITES, and nonINTACT MEATS; … if they are COMMINUTED: FISH … and raw EGGS that are not prepared as specified under (A)(1)(a)". The code also allows 145°F/3 min, 150°F/1 min, 158°F/<1 s; the app teaches only 155°F/17 s | ✅ |
+| 6 | Poultry, baluts, wild game, stuffed fish/meat/pasta/poultry/ratites, stuffing with fish/meat/poultry/ratites | 165°F (74°C) for <1 second | 3-401.11(A)(3) | "74°C (165°F) or above for < 1 second (instantaneous) for POULTRY, BALUTS, wild GAME ANIMALS …, stuffed FISH, stuffed MEAT, stuffed pasta, stuffed POULTRY, stuffed RATITES, or stuffing containing FISH, MEAT, POULTRY, or RATITES" | ✅ |
+| 7 | Raw animal food cooked in a microwave | 165°F (74°C); rotate or stir, cover, stand covered 2 minutes | 3-401.12 | "Rotated or stirred … Covered … Heated to a temperature of at least 74°C (165°F) … Allowed to stand covered for 2 minutes after cooking" | ✅ |
+| 8 | Fruits and vegetables cooked for hot holding | 135°F (57°C) | 3-401.13 | "Plant FOODS that are cooked for hot holding shall be cooked to a temperature of 57°C (135°F)." | ✅ |
+| 9 | Cooling, stage 1 | 135°F to 70°F (57°C to 21°C) within 2 hours | 3-501.14(A)(1) | "Within 2 hours from 57°C (135°F) to 21°C (70°F)" | ✅ |
+| 10 | Cooling, stage 2 | to 41°F (5°C) or less within 6 hours total | 3-501.14(A)(2) | "Within a total of 6 hours from 57°C (135°F) to 5°C (41°F) or less." | ✅ |
+| 11 | Food made from room-temperature ingredients (such as canned tuna) | to 41°F (5°C) within 4 hours | 3-501.14(B) | "cooled within 4 hours to 5°C (41°F) or less if prepared from ingredients at ambient temperature, such as reconstituted FOODS and canned tuna" | ✅ |
+| 12 | Cooling methods: shallow pans, smaller portions, ice-water bath, rapid-cooling equipment, ice as an ingredient; containers loosely covered or uncovered | (no numbers) | 3-501.15(A), (B)(2) | Lists all of these; containers "Loosely covered, or uncovered … to facilitate heat transfer" | ✅ |
+| 13 | Reheating cooked-and-cooled food for hot holding | 165°F (74°C) for 15 seconds | 3-403.11(A) | "reheated so that all parts of the FOOD reach a temperature of at least 74°C (165°F) for 15 seconds" | ✅ |
+| 14 | Reheating in a microwave for hot holding | 165°F (74°C); rotate or stir, cover, stand 2 minutes | 3-403.11(B) | "at least 74°C (165°F) and the FOOD is rotated or stirred, covered, and allowed to stand covered for 2 minutes after reheating" | ✅ |
+| 15 | Ready-to-eat food commercially processed and packaged in an inspected plant (the app says "factory-sealed can or package") | 135°F (57°C) | 3-403.11(C) | "commercially processed and PACKAGED in a FOOD PROCESSING PLANT … heated to a temperature of at least 57°C (135°F)" | ✅ |
+| 16 | Reheating time limit | 41°F to the required temperature within 2 hours | **3-403.11(D)** (fixed from (E)) | "the time the food is between 5°C (41°F) and the temperatures specified … may not exceed 2 hours" | ✅ |
+| 17 | Thaw in the fridge | food stays at 41°F (5°C) or less | 3-501.13(A) | "Under refrigeration that maintains the FOOD temperature at 5°C (41°F) or less" | ✅ |
+| 18 | Thaw under running water | fully submerged, water 70°F (21°C) or below, enough flow to float off loose particles | 3-501.13(B)(1)–(2) | "Completely submerged under running water: (1) At a water temperature of 21°C (70°F) or below, (2) With sufficient water velocity to agitate and float off loose particles" | ✅ |
+| 19 | Thaw as part of cooking | (no numbers) | 3-501.13(C)(1) | "As part of a cooking process if the FOOD that is frozen is: (1) Cooked as specified under 3-401.11(A) or (B) …" | ✅ |
+| 20 | Thaw in a microwave, then cook right away | (no numbers) | **3-501.13(C)(2)** (fixed from (D)) | "Thawed in a microwave oven and immediately transferred to conventional cooking EQUIPMENT, with no interruption in the process" | ✅ |
+| 21 | TCS food examples: meat, fish, poultry, eggs, dairy, cooked rice, cut melons, cut tomatoes, cut leafy greens | (no numbers) | 1-201.10(B), "Time/temperature control for safety food" | Includes "An animal FOOD that is raw or heat-treated; a plant FOOD that is heat-treated or consists of raw seed sprouts, cut melons, cut leafy greens, cut tomatoes" | ✅ |
 
-These aren't rules, but they state facts a reviewer may want to confirm:
+### "Why" sentences resting on background science
 
-- "Bacteria grow fastest between about 125°F and 70°F": this is the rationale FDA gives for the 2-hour first cooling stage (Food Code Annex 3, notes on 3-501.14).
-- "Cooking kills most bacteria but not their spores" (hot holding, cooked rice): *Clostridium perfringens* and *Bacillus cereus* form heat-resistant spores (Annex 3).
-- "Grinding mixes surface bacteria through the meat" (ground beef at 155°F): Annex 3, notes on 3-401.11.
+- "Bacteria grow best between about 125°F and 70°F" (cooling): Annex 3, notes on 3-501.14: "A longer time near ideal bacterial incubation temperatures, 21°C to 52°C (70°F to 125°F), is to be avoided." ✅
+- "Cooking kills most bacteria but not their spores" (hot holding, cooked rice): Annex 3: "C. perfringens spores will survive cooking and hot holding." ✅
+- "Grinding mixes surface bacteria through the meat" (ground beef needs 155°F, steak 145°F): consistent with Annex 3's notes on 3-401.11 about surface contamination of intact cuts. ✅
 
 ### Left out on purpose in milestone 1
 
-- Whole-muscle roasts and their time/temperature table (3-401.11(B)).
-- Time as a public health control: 4 hours, or 6 hours for cold food up to 70°F (3-501.19).
-- Date marking: 7 days at 41°F (3-501.17).
-- Shell eggs held in 45°F (7°C) air (3-501.16(B)), and the reheating rule for immediate service (3-403.10).
-- What to do when cooling misses a deadline (reheat to 165°F and start again, or discard). That's widely taught and in many state codes, but I'd want it checked against the Food Code text first.
-
-## Note shown to learners
-
-The app says, on Today, the Quick card and About: "These rules come from the FDA Food Code 2022. Your state or local health code can differ. When they do, follow your local code and your manager."
+- Whole-muscle roasts and their time/temperature table (3-401.11(B)), and the 130°F hot-holding allowance for them.
+- Time as a public health control (3-501.19).
+- Date marking (3-501.17).
+- The thawing time limits in 3-501.13(B)(3)–(4), and reduced-oxygen-packaged fish (3-501.13(E)).
+- What to do when cooling misses a deadline. Many state codes and courses teach "reheat to 165°F and start again, or throw it out", but I'd add it only with the exact local or Food Code wording.

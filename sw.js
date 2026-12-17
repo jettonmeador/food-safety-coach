@@ -1,6 +1,6 @@
 // Hot & Cold service worker: precache everything, then serve from cache.
 // The app makes no other network requests. Bump VERSION when files change.
-const VERSION = 'hotcold-v1.0.0';
+const VERSION = 'hotcold-v1.0.1';
 const FILES = [
   './',
   './index.html',
