@@ -1,7 +1,7 @@
 // Hot & Cold service worker: precache everything, then serve from cache.
 // The app makes no other network requests. Bump VERSION when files change:
 // phones then show an "Update ready" bar and switch when the learner taps it.
-const VERSION = 'hotcold-v3.0.0';
+const VERSION = 'hotcold-v3.0.1';
 const FILES = [
   './',
   './index.html',
@@ -61,8 +61,10 @@ self.addEventListener('activate', event => {
     await Promise.all(keys.filter(k => k.startsWith('hotcold-') && k !== VERSION).map(k => caches.delete(k)));
     await self.clients.claim();
     if (legacy) {
+      // Reload version 1 pages, which have no update bar. Don't wait for the
+      // reloads here: their requests can't be answered until activation ends.
       const wins = await self.clients.matchAll({ type: 'window' });
-      await Promise.all(wins.map(w => w.navigate(w.url).catch(() => null)));
+      wins.forEach(w => w.navigate(w.url).catch(() => null));
     }
   })());
 });

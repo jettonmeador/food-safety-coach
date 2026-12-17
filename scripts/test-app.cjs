@@ -588,6 +588,12 @@ async function playRound(page, label, { wrongAt = [], keyboard = false, shots = 
       upgraded = await op.evaluate(() => !!(window.HC && window.HC.matchGame && window.HC.APP_VERSION)).catch(() => false);
     }
     ok(upgraded, 'version 1 is taken over and the open page reloads onto the new version, no tap needed');
+    // The takeover must not wedge the worker: a new tab has to load too.
+    const tab = await old.newPage();
+    const tabOk = await Promise.race([
+      tab.goto(base).then(() => tab.waitForFunction(() => !!(window.HC && window.HC.APP_VERSION), null, { timeout: 8000 })).then(() => true, () => false),
+      new Promise(r => setTimeout(() => r(false), 10000))]);
+    ok(tabOk, 'after the takeover a new tab opens the new version (the worker is not stuck)');
     const keys = await op.evaluate(() => caches.keys()).catch(() => []);
     ok(keys.length === 1 && !keys[0].startsWith('hotcold-v1.'), `the version 1 cache is gone (${keys.join(', ')})`);
     await op.goto(base + '#about');

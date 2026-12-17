@@ -18,7 +18,7 @@ Both run in Chromium through Playwright, on a local server, with no network beyo
 | No sideways scrolling | 390px phone width |
 | Tokens only | No undefined `--tl-*` tokens; no raw hex in any stylesheet except `tokens.css` |
 
-## 2. Automated: app test (`scripts/test-app.cjs`, 517 checks)
+## 2. Automated: app test (`scripts/test-app.cjs`, 518 checks)
 
 | Area | What is checked | How |
 | --- | --- | --- |
@@ -69,4 +69,10 @@ The tests use Chromium. These need real devices before a wider rollout:
 
 ## 5. Live site check (GitHub Pages)
 
-`https://jettonmeador.github.io/food-safety-coach/` was checked from this build environment as noted in the milestone 3 report. The returning-visitor upgrade is covered by the automated "Upgrade from version 1" test, which replays the exact case seen on the live site (a sort result without per-card reasons, from version 1).
+Checked on December 17, 2026 against `https://jettonmeador.github.io/food-safety-coach/`.
+
+- **Deploy:** within about a minute of the push to `main`, the live `sw.js` served the new `VERSION`. GitHub Pages sends `cache-control: max-age=600`, so a browser can keep using its stored copy of `sw.js` for up to 10 minutes. The browser re-checks the worker on navigation regardless, and the precache now uses `cache: 'reload'`, so a new worker never stores stale files.
+- **Why the old version stuck:** version 1 had no update bar, and version 2 made a new worker wait for a tap, so a version 1 install never switched. Reloading doesn't activate a waiting worker. That matches what was seen: a sort result with no per-card reasons is version 1.
+- **Returning visitor, replayed on the live origin:** Playwright installed version 1 at `jettonmeador.github.io` (served from the git history), then opened the app again against the live site. The new worker installed from the live site and cleared the version 1 cache. **This found a bug in 3.0.0:** the takeover waited for its own page reloads inside `activate`, but those reloads can't be answered until activation finishes, so the worker deadlocked and the tab hung. Fixed in 3.0.1, which starts the reloads without waiting for them.
+- **After the fix** (same flow, local server): the open version 1 tab reloads onto the new version with no tap, and a new tab opens it too. A version 2 visitor sees **Update ready** and switches on Update now. Both are in `scripts/test-app.cjs` ("Upgrade from version 1", plus a new-tab check; a standalone replay of the same flow hangs on 3.0.0 and passes on 3.0.1).
+- **Anyone caught by 3.0.0:** Chrome stops a stuck `activate` after about 5 minutes. The worker then activates, and the next launch picks up 3.0.1 with a quiet switch.

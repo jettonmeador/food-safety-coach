@@ -24,6 +24,6 @@ node scripts/check.cjs index.html brand-additions.html manager.html
 node scripts/test-app.cjs --shots shots/
 ```
 
-The first command serves the app at <http://localhost:8080>. The second runs the Tideline brand check. The third runs the full app test, 517 checks. See `TEST-PLAN.md` for what is tested and what still needs a real phone, and `REVIEW.md` for the fresh-eyes review.
+The first command serves the app at <http://localhost:8080>. The second runs the Tideline brand check. The third runs the full app test, 518 checks. See `TEST-PLAN.md` for what is tested and what still needs a real phone, and `REVIEW.md` for the fresh-eyes review.
 
 **Releasing:** bump `VERSION` in `sw.js` and `HC.APP_VERSION` in `js/app.js`. Open copies of the app switch on their next launch, or show **Update ready** if a round is in progress.
